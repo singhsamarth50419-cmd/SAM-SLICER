@@ -423,7 +423,7 @@
       UI.showPauseOverlay(false);
       UI.showPauseButton(true);
       Portal.gameplayStart();
-      Audio.taiko(0.95);
+      Audio.playMilestone();
     },
 
     goToTitle() {

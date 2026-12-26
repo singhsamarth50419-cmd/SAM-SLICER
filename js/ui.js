@@ -397,124 +397,169 @@
         ctx.restore();
       });
 
-      // Right-side (or portrait bottom) vertical MODES panel with heading & stacked pills
+      // Right-side (or portrait bottom) boxless MODES list written directly on the scene
+      // Styled in the illustration's cel-shaded palette: ink navy (#1c2638), coral red (#e4574c), cream (#fbf4e0), star gold (#f6be4f)
       const mp = layout.modesPanel;
       const modes = DojoSlice.CONFIG.MODES;
       const shiftX = layout.portrait ? 0 : easeOut * w * 0.35;
       const shiftY = layout.portrait ? easeOut * h * 0.35 : 0;
+      const centerX = mp.x + mp.w * 0.5;
+      const INK = "#1c2638";
 
       ctx.save();
       ctx.translate(shiftX, shiftY);
-
-      // Carved dark-wood backing panel
-      const panelGrad = ctx.createLinearGradient(mp.x, mp.y, mp.x, mp.y + mp.h);
-      panelGrad.addColorStop(0, "rgba(74, 38, 15, 0.88)");
-      panelGrad.addColorStop(0.5, "rgba(44, 21, 8, 0.92)");
-      panelGrad.addColorStop(1, "rgba(26, 12, 4, 0.94)");
-      ctx.fillStyle = panelGrad;
-      ctx.strokeStyle = "rgba(226, 174, 92, 0.72)";
-      ctx.lineWidth = 3;
-      ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
-      ctx.shadowBlur = 16;
-      ctx.shadowOffsetY = 6;
-      ctx.beginPath();
-      ctx.roundRect(mp.x, mp.y, mp.w, mp.h, 16);
-      ctx.fill();
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.stroke();
-
-      // Small corner brass rivets
-      ctx.fillStyle = "rgba(235, 186, 102, 0.55)";
-      const rv = 9;
-      [[mp.x + rv, mp.y + rv], [mp.x + mp.w - rv, mp.y + rv], [mp.x + rv, mp.y + mp.h - rv], [mp.x + mp.w - rv, mp.y + mp.h - rv]].forEach(([rx, ry]) => {
-        ctx.beginPath();
-        ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Bold MODES heading
-      const headFont = layout.portrait ? 18 : Math.max(22, Math.min(28, mp.w * 0.135));
-      const headY = mp.y + mp.headerH * 0.54;
-      ctx.font = `900 ${headFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#2b1204";
-      ctx.strokeText("MODES", mp.x + mp.w * 0.5, headY);
-      const hg = ctx.createLinearGradient(0, headY - headFont * 0.5, 0, headY + headFont * 0.5);
-      hg.addColorStop(0, "#fff299");
-      hg.addColorStop(1, "#e69a1c");
-      ctx.fillStyle = hg;
-      ctx.fillText("MODES", mp.x + mp.w * 0.5, headY);
 
-      // Subtle gold divider under MODES heading
-      ctx.strokeStyle = "rgba(230, 178, 92, 0.35)";
-      ctx.lineWidth = 1.5;
+      // Small decorative 4-point star helper matching the background sky sparkles
+      const drawSparkle = (sx, sy, sr, color) => {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(1.5, sr * 0.16);
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const rad = k % 2 === 0 ? sr : sr * 0.28;
+          const ang = (k / 8) * Math.PI * 2;
+          const px = sx + Math.cos(ang) * rad;
+          const py = sy + Math.sin(ang) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Bold cel-shaded MODES heading directly on the background
+      const headFont = layout.portrait ? 24 : Math.max(30, Math.min(38, mp.w * 0.18));
+      const headY = mp.y + mp.headerH * 0.5;
+      ctx.font = `900 ${headFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
+
+      // Hard comic offset drop shadow
+      ctx.fillStyle = INK;
+      ctx.fillText("MODES", centerX + 3, headY + 4);
+      ctx.lineWidth = Math.max(6, headFont * 0.2);
+      ctx.strokeStyle = INK;
+      ctx.strokeText("MODES", centerX, headY);
+      const hg = ctx.createLinearGradient(0, headY - headFont * 0.48, 0, headY + headFont * 0.46);
+      hg.addColorStop(0, "#fff8e0");
+      hg.addColorStop(0.55, "#ffd15c");
+      hg.addColorStop(1, "#e89226");
+      ctx.fillStyle = hg;
+      ctx.fillText("MODES", centerX, headY);
+
+      // Tapered coral brush underline directly under MODES (no box!)
+      const lineW = layout.portrait ? 86 : 112;
+      const lineY = mp.y + mp.headerH - 2;
+      ctx.fillStyle = "#e04f44";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(mp.x + 18, mp.y + mp.headerH);
-      ctx.lineTo(mp.x + mp.w - 18, mp.y + mp.headerH);
+      ctx.moveTo(centerX - lineW * 0.5, lineY);
+      ctx.quadraticCurveTo(centerX, lineY - 3.5, centerX + lineW * 0.5, lineY + 0.5);
+      ctx.quadraticCurveTo(centerX, lineY + 4.5, centerX - lineW * 0.5, lineY);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
 
-      // Vertically stacked mode pills (one right after the other)
+      // Tiny gold sparkle beside the heading
+      drawSparkle(centerX + lineW * 0.56 + 6, headY - headFont * 0.24, layout.portrait ? 7 : 9, "#ffd25a");
+
+      // Vertically stacked mode names written directly on the background (NO boxes / pills!)
       layout.modePills.forEach((pill) => {
         const mode = modes[pill.id];
         const active = state.modeId === pill.id;
         const hovered = this.hoveredId === `mode:${pill.id}`;
         const cx = pill.x + pill.w * 0.5;
         const cy = pill.y + pill.h * 0.5;
+        const baseFont = layout.portrait
+          ? Math.max(20, Math.round(pill.h * 0.68))
+          : Math.max(26, Math.round(pill.h * 0.66));
+        const sc = active ? 1.12 : hovered ? 1.08 : 1.0;
 
         ctx.save();
-        if (hovered && !active) {
-          ctx.translate(cx, cy);
-          ctx.scale(1.04, 1.04);
-          ctx.translate(-cx, -cy);
-        }
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        ctx.font = `900 ${baseFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
 
-        const bg = ctx.createLinearGradient(0, pill.y, 0, pill.y + pill.h);
+        // Hard cel-shaded ink drop shadow
+        ctx.fillStyle = INK;
+        ctx.fillText(mode.label, 2.5, 3.5);
+
+        // Bold navy ink outline
+        ctx.lineWidth = Math.max(5.5, baseFont * 0.22);
+        ctx.strokeStyle = INK;
+        ctx.strokeText(mode.label, 0, 0);
+
         if (active) {
-          bg.addColorStop(0, "#ffd447");
-          bg.addColorStop(1, "#c7740c");
-        } else {
-          bg.addColorStop(0, "rgba(78, 42, 18, 0.9)");
-          bg.addColorStop(1, "rgba(38, 17, 6, 0.95)");
-        }
-        ctx.fillStyle = bg;
-        ctx.strokeStyle = active ? "#fff2b2" : "rgba(225, 178, 102, 0.45)";
-        ctx.lineWidth = active ? 3 : 2;
-        ctx.shadowColor = active ? "rgba(255, 196, 40, 0.42)" : "rgba(0,0,0,0.45)";
-        ctx.shadowBlur = active ? 12 : 5;
-        ctx.beginPath();
-        ctx.roundRect(pill.x, pill.y, pill.w, pill.h, pill.h * 0.45);
-        ctx.fill();
-        ctx.shadowColor = "transparent";
-        ctx.shadowBlur = 0;
-        ctx.stroke();
+          // Coral-red martial-arts gi gradient for selected mode
+          const ag = ctx.createLinearGradient(0, -baseFont * 0.45, 0, baseFont * 0.45);
+          ag.addColorStop(0, "#ff9366");
+          ag.addColorStop(0.52, "#e84f44");
+          ag.addColorStop(1, "#b82d2b");
+          ctx.fillStyle = ag;
+          ctx.fillText(mode.label, 0, 0);
 
-        ctx.font = `900 ${Math.max(13, Math.round(pill.h * 0.42))}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = active ? "#2b1202" : "#f2dbb0";
-        ctx.fillText(mode.label, cx, cy + 1);
+          // Crisp accent katana swipe underline beneath active word
+          const tw = ctx.measureText(mode.label).width;
+          ctx.fillStyle = "#ffe27a";
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-tw * 0.52, baseFont * 0.5);
+          ctx.quadraticCurveTo(0, baseFont * 0.44, tw * 0.54, baseFont * 0.52);
+          ctx.quadraticCurveTo(0, baseFont * 0.6, -tw * 0.52, baseFont * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Golden star selector marker on left & right of selected mode
+          const pulse = 0.92 + 0.14 * Math.sin(time * 6.5);
+          drawSparkle(-tw * 0.5 - 15, -1, (layout.portrait ? 7 : 8.5) * pulse, "#ffd859");
+          drawSparkle(tw * 0.5 + 15, -1, (layout.portrait ? 6 : 7.5) * pulse, "#fff2bd");
+        } else if (hovered) {
+          ctx.fillStyle = "#ffe07d";
+          ctx.fillText(mode.label, 0, 0);
+        } else {
+          // Warm cloud-cream fill with strong navy outline for effortless readability
+          const ug = ctx.createLinearGradient(0, -baseFont * 0.42, 0, baseFont * 0.42);
+          ug.addColorStop(0, "#fffdf5");
+          ug.addColorStop(1, "#e8dec2");
+          ctx.fillStyle = ug;
+          ctx.fillText(mode.label, 0, 0);
+        }
         ctx.restore();
       });
 
-      // Selected mode description & BEST score tucked neatly at bottom of panel
+      // Selected mode description & BEST score written directly below (no box!)
       const activeMode = modes[state.modeId];
       if (activeMode) {
-        ctx.font = `700 ${layout.portrait ? 10.5 : 12}px "Trebuchet MS", system-ui, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(250, 224, 170, 0.9)";
         const lastPill = layout.modePills[layout.modePills.length - 1];
-        const descY = lastPill.y + lastPill.h + (layout.portrait ? 13 : 16);
-        ctx.fillText(activeMode.description, mp.x + mp.w * 0.5, descY);
+        const descY = lastPill.y + lastPill.h + (layout.portrait ? 15 : 22);
+        const descFont = layout.portrait ? 12 : 14;
+        ctx.font = `800 ${descFont}px "Trebuchet MS", system-ui, sans-serif`;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = INK;
+        ctx.strokeText(activeMode.description, centerX, descY);
+        ctx.fillStyle = "#fff8e6";
+        ctx.fillText(activeMode.description, centerX, descY);
+
         if (!layout.portrait && state.bestScore > 0) {
-          ctx.font = '900 13px Impact, "Arial Black", "Trebuchet MS", sans-serif';
-          ctx.fillStyle = "#ffd54a";
-          ctx.fillText(`BEST: ${state.bestScore}`, mp.x + mp.w * 0.5, descY + 18);
+          const bestY = descY + 23;
+          ctx.font = '900 18px Impact, "Arial Black", "Trebuchet MS", sans-serif';
+          ctx.fillStyle = INK;
+          ctx.fillText(`BEST: ${state.bestScore}`, centerX + 1.5, bestY + 2);
+          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = INK;
+          ctx.strokeText(`BEST: ${state.bestScore}`, centerX, bestY);
+          const bg = ctx.createLinearGradient(0, bestY - 9, 0, bestY + 9);
+          bg.addColorStop(0, "#fff099");
+          bg.addColorStop(1, "#e88f20");
+          ctx.fillStyle = bg;
+          ctx.fillText(`BEST: ${state.bestScore}`, centerX, bestY);
         }
       }
 

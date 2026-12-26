@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#2b170b" />
+  <title>Dojo Slice</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <!--
+    CrazyGames Full Launch SDK v3:
+    Uncomment the line below right before submitting for Full Launch on CrazyGames.
+    Keep it commented for offline/local testing or Basic Launch so no external script is fetched.
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  -->
+</head>
+<body>
+  <div id="game-shell" role="application" aria-label="Dojo Slice Arcade Game">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Accessible subtle corner controls (kept minimal to preserve the wood-dojo look) -->
+    <div id="corner-controls" aria-label="Quick controls">
+      <button id="btn-mute" class="icon-btn" type="button" title="Toggle sound (M)" aria-label="Toggle sound" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="icon-speaker" d="M4 9.5h4l5-4.2v13.4l-5-4.2H4z" />
+          <path class="icon-wave" d="M16.2 8.2a5.2 5.2 0 0 1 0 7.6M19 5.5a9 9 0 0 1 0 13" />
+          <path class="icon-slash" d="M16 9l5 6M21 9l-5 6" />
+        </svg>
+      </button>
+      <button id="btn-pause" class="icon-btn is-hidden" type="button" title="Pause (P / Esc)" aria-label="Pause game">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6.5" y="5" width="4" height="14" rx="1.2" />
+          <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Settings overlay -->
+    <div id="settings-overlay" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="wood-panel">
+        <button id="settings-close" class="panel-close" type="button" aria-label="Close settings">&times;</button>
+        <h2 id="settings-title" class="panel-heading">SETTINGS</h2>
+
+        <div class="setting-row">
+          <span class="setting-label">SOUND FX</span>
+          <button id="setting-sfx-toggle" class="toggle-pill is-on" type="button" aria-pressed="true">ON</button>
+        </div>
+
+        <div class="setting-row setting-slider-row">
+          <label class="setting-label" for="setting-volume">VOLUME</label>
+          <input id="setting-volume" class="wood-slider" type="range" min="0" max="100" value="80" />
+          <span id="setting-volume-val" class="setting-value">80%</span>
+        </div>
+
+        <div class="setting-block">
+          <span class="setting-label">BLADE TRAIL</span>
+          <div id="blade-picker" class="blade-picker" role="radiogroup" aria-label="Choose blade trail"></div>
+        </div>
+
+        <div class="setting-tips">
+          <p><strong>Mouse:</strong> Click &amp; drag across fruits to slice.</p>
+          <p><strong>Touch:</strong> Swipe anywhere to slash multiple fruits.</p>
+          <p><strong>Keys:</strong> <kbd>P</kbd> Pause &middot; <kbd>M</kbd> Mute &middot; <kbd>Space</kbd> Start / Retry</p>
+        </div>
+
+        <button id="settings-reset-best" class="subtle-danger-btn" type="button">Reset Best Scores</button>
+      </div>
+    </div>
+
+    <!-- Pause overlay -->
+    <div id="pause-overlay" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="wood-panel pause-panel">
+        <h2 id="pause-title" class="panel-heading">PAUSED</h2>
+        <div class="pause-actions">
+          <button id="pause-resume" class="wood-cta cta-blue" type="button">RESUME</button>
+          <button id="pause-restart" class="wood-cta cta-gold" type="button">RESTART</button>
+          <button id="pause-quit" class="wood-cta cta-red" type="button">TITLE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/portal.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/sprites.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>

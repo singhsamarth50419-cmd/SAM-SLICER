@@ -13,6 +13,17 @@
     BACKGROUND_IMAGE: "./assets/bg.jpg",
     // Real photo cutout for the floating start watermelon & gameplay watermelons
     WATERMELON_IMAGE: "./assets/watermelon.png",
+    // Custom sound played when swiping blank space without cutting any fruit
+    EMPTY_SLICE_SOUND: "./assets/empty_slice.mp3",
+    // Custom sound played whenever any fruit gets cut
+    FRUIT_SLICE_SOUND: "./assets/fruit_slice.mp3",
+    // Narrator milestone sound played once when crossing score thresholds (>50 Classic, >100 Zen/Arcade)
+    MILESTONE_SOUND: "./assets/high_score_bg.mp3",
+    MILESTONE_SCORE: {
+      classic: 50,
+      zen: 100,
+      arcade: 100,
+    },
 
     STORAGE_KEYS: {
       BEST_PREFIX: "dojo_slice_best_v1_",

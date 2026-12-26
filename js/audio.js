@@ -12,12 +12,79 @@
     externalMute: false,
     volume: 0.8,
     lastWhooshAt: 0,
+    lastEmptyAt: 0,
     lastTickAt: 0,
     lastLaunchAt: 0,
+    clips: Object.create(null),
+    activeMilestone: null,
 
     init(enabled, volume) {
       this.enabled = enabled !== false;
       this.volume = typeof volume === "number" ? Math.max(0, Math.min(1, volume)) : 0.8;
+      const cfg = DojoSlice.CONFIG || {};
+      this.registerClip("emptySlice", cfg.EMPTY_SLICE_SOUND || "");
+      this.registerClip("fruitSlice", cfg.FRUIT_SLICE_SOUND || "");
+      this.registerClip("milestone", cfg.MILESTONE_SOUND || "");
+    },
+
+    registerClip(key, url) {
+      if (!url) return;
+      const entry = { url, buffer: null, el: null, fetchStarted: false };
+      try {
+        // Preload HTMLAudioElement fallback so custom sounds work cleanly even on file://
+        const el = new global.Audio(url);
+        el.preload = "auto";
+        entry.el = el;
+      } catch (_err) {}
+      this.clips[key] = entry;
+    },
+
+    loadClipBuffers() {
+      if (!this.ctx) return;
+      if (global.location && global.location.protocol === "file:") return;
+      Object.keys(this.clips).forEach((key) => {
+        const entry = this.clips[key];
+        if (!entry || entry.fetchStarted || entry.buffer) return;
+        entry.fetchStarted = true;
+        fetch(entry.url)
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((buf) => (buf && this.ctx ? this.ctx.decodeAudioData(buf) : null))
+          .then((decoded) => {
+            if (decoded) entry.buffer = decoded;
+          })
+          .catch(() => {});
+      });
+    },
+
+    playClip(key, playbackRate) {
+      const entry = this.clips[key];
+      if (!entry) return false;
+      const rate = typeof playbackRate === "number" ? playbackRate : 1;
+
+      // Prefer zero-latency Web Audio buffer when decoded (HTTP / CrazyGames)
+      if (this.ctx && this.masterGain && entry.buffer) {
+        try {
+          const src = this.ctx.createBufferSource();
+          src.buffer = entry.buffer;
+          src.playbackRate.value = rate;
+          src.connect(this.masterGain);
+          src.start(this.ctx.currentTime);
+          return true;
+        } catch (_err) {}
+      }
+
+      // Fallback HTML5 Audio element (works cleanly on direct file:// opens too!)
+      if (entry.el) {
+        try {
+          const el = entry.el.cloneNode(true);
+          el.volume = Math.max(0, Math.min(1, this.volume));
+          if (rate !== 1) el.playbackRate = rate;
+          el.play().catch(() => {});
+          return true;
+        } catch (_err) {}
+      }
+
+      return false;
     },
 
     unlock() {
@@ -37,6 +104,8 @@
       if (this.ctx.state === "suspended") {
         this.ctx.resume().catch(() => {});
       }
+      this.loadClipBuffers();
+      this.loadClipBuffers();
       return true;
     },
 
@@ -45,8 +114,12 @@
     },
 
     applyVolume() {
-      if (!this.masterGain || !this.ctx) return;
-      this.masterGain.gain.setTargetAtTime(this.getEffectiveVolume(), this.ctx.currentTime, 0.015);
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(this.getEffectiveVolume(), this.ctx.currentTime, 0.015);
+      }
+      if (this.activeMilestone && typeof this.activeMilestone.volume === "number") {
+        this.activeMilestone.volume = this.getEffectiveVolume();
+      }
     },
 
     setEnabled(val) {
@@ -77,6 +150,62 @@
         data[i] = Math.random() * 2 - 1;
       }
       return buf;
+    },
+
+    playMilestone() {
+      if (!this.enabled || this.externalMute || this.volume <= 0.001) return;
+      this.stopMilestone();
+      const entry = this.clips.milestone;
+      if (!entry) return;
+
+      if (this.ctx && this.masterGain && entry.buffer) {
+        try {
+          const src = this.ctx.createBufferSource();
+          src.buffer = entry.buffer;
+          src.connect(this.masterGain);
+          src.onended = () => {
+            if (this.activeMilestone === src) this.activeMilestone = null;
+          };
+          this.activeMilestone = src;
+          src.start(this.ctx.currentTime);
+          return;
+        } catch (_err) {}
+      }
+
+      if (entry.el) {
+        try {
+          const el = entry.el.cloneNode(true);
+          el.volume = this.getEffectiveVolume();
+          el.onended = () => {
+            if (this.activeMilestone === el) this.activeMilestone = null;
+          };
+          this.activeMilestone = el;
+          el.play().catch(() => {});
+        } catch (_err) {}
+      }
+    },
+
+    stopMilestone() {
+      const m = this.activeMilestone;
+      if (!m) return;
+      this.activeMilestone = null;
+      try {
+        if (typeof m.stop === "function") m.stop();
+        else if (typeof m.pause === "function") {
+          m.pause();
+          m.currentTime = 0;
+        }
+      } catch (_err) {}
+    },
+
+    emptySlice() {
+      if (!this.enabled || this.externalMute || this.volume <= 0.001) return;
+      const nowMs = performance.now();
+      if (nowMs - this.lastEmptyAt < 420) return;
+      this.lastEmptyAt = nowMs;
+
+      if (this.playClip("emptySlice", 1)) return;
+      this.whoosh(0.7);
     },
 
     whoosh(speedNorm) {
@@ -110,6 +239,11 @@
     },
 
     slice(pitch, isLarge) {
+      if (!this.enabled || this.externalMute || this.volume <= 0.001) return;
+      // Play user's custom fruit-slice audio with subtle pitch variety per fruit size
+      const rate = pitch ? Math.max(0.9, Math.min(1.12, 0.92 + (pitch - 0.85) * 0.45)) : 1;
+      if (this.playClip("fruitSlice", rate)) return;
+
       if (!this.canPlay() || !this.noiseBuffer) return;
       const now = this.ctx.currentTime;
       const p = pitch || 1;

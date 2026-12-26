@@ -44,115 +44,22 @@
       const iw = img.naturalWidth || img.width;
       const ih = img.naturalHeight || img.height;
 
-      // Teal sky base fallback while compositing blur edges
-      ctx.fillStyle = "#528c96";
+      // Solid pure black matching the center portrait cleanly (no blur wings!)
+      ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, width, height);
 
-      // 1) Seamless matching teal-sky & cream-clouds landscape wings (no muddy enlarged blobs!)
       const isWide = width / height > (iw / ih) * 1.08;
       if (isWide) {
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-        skyGrad.addColorStop(0, "#4c8a95");
-        skyGrad.addColorStop(0.42, "#56959f");
-        skyGrad.addColorStop(0.7, "#b6b7a8");
-        skyGrad.addColorStop(1, "#dfd3b6");
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, width, height);
-
-        // Soft cel-shaded solid cloud banks (no overlapping Venn-diagram transparency!)
-        const randBg = mulberry32(7711);
-        const backClouds = [];
-        for (let i = 0; i < 18; i++) {
-          backClouds.push({
-            x: (i / 17) * width + (randBg() - 0.5) * 90,
-            y: height * (0.58 + randBg() * 0.2),
-            r: height * (0.14 + randBg() * 0.13),
-          });
-        }
-        ctx.fillStyle = "#ece3c8";
-        ctx.beginPath();
-        ctx.rect(0, height * 0.72, width, height * 0.3);
-        ctx.fill();
-        backClouds.forEach((cl) => {
-          ctx.beginPath();
-          ctx.arc(cl.x, cl.y, cl.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        // Lower warm-tan cloud shadow layer
-        ctx.fillStyle = "#d3c6a8";
-        ctx.beginPath();
-        ctx.rect(0, height * 0.86, width, height * 0.18);
-        ctx.fill();
-        for (let i = 0; i < 16; i++) {
-          const cx = (i / 15) * width + (randBg() - 0.5) * 80;
-          const cy = height * (0.8 + randBg() * 0.18);
-          const cr = height * (0.11 + randBg() * 0.1);
-          ctx.beginPath();
-          ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Subtle matching 4-point gold/cream sparkles across the teal upper sky wings
-        for (let i = 0; i < 16; i++) {
-          const sx = randBg() * width;
-          const sy = randBg() * height * 0.52;
-          const sr = 5 + randBg() * 10;
-          ctx.fillStyle = i % 3 === 0 ? "rgba(232, 166, 78, 0.85)" : "rgba(248, 240, 214, 0.82)";
-          ctx.beginPath();
-          for (let k = 0; k < 8; k++) {
-            const rad = k % 2 === 0 ? sr : sr * 0.28;
-            const ang = (k / 8) * Math.PI * 2;
-            const px = sx + Math.cos(ang) * rad;
-            const py = sy + Math.sin(ang) * rad;
-            if (k === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // 2) Full crisp portrait centered with smooth feathered side edges melting into sky & clouds
         const fitH = height;
         const fitW = (iw / ih) * fitH;
         const fx = (width - fitW) * 0.5;
-        const temp = makeCanvas(fitW * dpr, fitH * dpr);
-        const tctx = temp.getContext("2d");
-        tctx.scale(dpr, dpr);
-        tctx.drawImage(img, 0, 0, fitW, fitH);
-        tctx.globalCompositeOperation = "destination-in";
-        const mask = tctx.createLinearGradient(0, 0, fitW, 0);
-        mask.addColorStop(0, "rgba(0,0,0,0)");
-        mask.addColorStop(0.14, "rgba(0,0,0,1)");
-        mask.addColorStop(0.86, "rgba(0,0,0,1)");
-        mask.addColorStop(1, "rgba(0,0,0,0)");
-        tctx.fillStyle = mask;
-        tctx.fillRect(0, 0, fitW, fitH);
-        ctx.drawImage(temp, fx, 0, fitW, fitH);
+        ctx.drawImage(img, fx, 0, fitW, fitH);
       } else {
         const s = Math.max(width / iw, height / ih);
         const dw = iw * s;
         const dh = ih * s;
         ctx.drawImage(img, (width - dw) * 0.5, (height - dh) * 0.5, dw, dh);
       }
-
-      // 3) Subtle contrast veil & soft vignette so fruits, white blades & HUD stay super readable
-      ctx.fillStyle = "rgba(18, 20, 28, 0.22)";
-      ctx.fillRect(0, 0, width, height);
-
-      const vig = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.48,
-        Math.min(width, height) * 0.25,
-        width * 0.5,
-        height * 0.5,
-        Math.max(width, height) * 0.78
-      );
-      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-      vig.addColorStop(0.72, "rgba(12, 16, 24, 0.22)");
-      vig.addColorStop(1, "rgba(8, 12, 18, 0.56)");
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, width, height);
 
       return c;
     },
@@ -1300,166 +1207,253 @@
       ctx.restore();
     },
 
-    // ---------------- Title Logo (original colorful fruit-carved arcade title) ----------------
-    drawTitleLogo(ctx, cx, y, scale, time) {
+    // ---------------- Title Logo (stark white jagged blade wordmark matching ZERO style) ----------------
+    getTitleLogoCanvas() {
       const cfg = DojoSlice.CONFIG;
-      const lettersTop = cfg.TITLE_TOP.split("");
-      const lettersBot = cfg.TITLE_BOTTOM.split("");
-      const paletteTop = [
-        ["#c67aff", "#6b23b8"],
-        ["#ffda45", "#d97700"],
-        ["#ff7061", "#bf1e1e"],
-        ["#89f23f", "#27870d"],
-        ["#4bd9ff", "#0e6eb8"],
+      const key = `logo_zero:${cfg.TITLE_TOP}:${cfg.TITLE_BOTTOM}`;
+      if (this.cache.has(key)) return this.cache.get(key);
+
+      const cw = 720;
+      const ch = 360;
+      const c = makeCanvas(cw, ch);
+      const ctx = c.getContext("2d");
+      const rand = mulberry32(314159);
+
+      const cx = cw * 0.5;
+      const cy = ch * 0.5;
+      const topWord = cfg.TITLE_TOP;
+      const botWord = cfg.TITLE_BOTTOM;
+
+      // Render pure white ultra-bold tight-stacked block letters onto a temp layer for clean jagged blade carving
+      const tmp = makeCanvas(cw, ch);
+      const tctx = tmp.getContext("2d");
+      tctx.fillStyle = "#ffffff";
+      tctx.textAlign = "center";
+      tctx.textBaseline = "middle";
+
+      const drawTightWord = (txt, fontSize, yPos, letterGap, stretchX) => {
+        tctx.save();
+        tctx.font = `900 ${fontSize}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
+        tctx.translate(cx, yPos);
+        tctx.scale(stretchX, 1);
+        const chars = txt.split("");
+        const widths = chars.map((ch) => tctx.measureText(ch).width);
+        const totalW = widths.reduce((a, b) => a + b, 0) + letterGap * (chars.length - 1);
+        let cur = -totalW * 0.5;
+        chars.forEach((ch, i) => {
+          const lx = cur + widths[i] * 0.5;
+          tctx.fillText(ch, lx, 0);
+          cur += widths[i] + letterGap;
+        });
+        tctx.restore();
+      };
+
+      // Stacked tightly with crisp vertical black channels between letters (matching ZERO!)
+      drawTightWord(topWord, 148, cy - 66, 16, 1.12);
+      drawTightWord(botWord, 112, cy + 56, 10, 1.02);
+
+      // Elongated razor-sharp jagged blade-tail spike flaring down-left off SLICER (homage to R spike in ZERO!)
+      tctx.fillStyle = "#ffffff";
+      tctx.beginPath();
+      tctx.moveTo(cx - 196, cy + 72);
+      tctx.lineTo(cx - 268, cy + 128);
+      tctx.lineTo(cx - 282, cy + 114);
+      tctx.lineTo(cx - 318, cy + 150);
+      tctx.lineTo(cx - 240, cy + 106);
+      tctx.lineTo(cx - 224, cy + 114);
+      tctx.lineTo(cx - 166, cy + 78);
+      tctx.closePath();
+      tctx.fill();
+
+      // Secondary sharp spike kicking out upper-right of top word
+      tctx.beginPath();
+      tctx.moveTo(cx + 156, cy - 110);
+      tctx.lineTo(cx + 224, cy - 144);
+      tctx.lineTo(cx + 190, cy - 102);
+      tctx.lineTo(cx + 214, cy - 108);
+      tctx.lineTo(cx + 158, cy - 78);
+      tctx.closePath();
+      tctx.fill();
+
+      // Carve crisp ZERO-style jagged torn triangular notches & diagonal shards out of the white letters
+      tctx.globalCompositeOperation = "destination-out";
+      tctx.fillStyle = "#000000";
+
+      const carveNotch = (x, y, ang, w, len) => {
+        tctx.save();
+        tctx.translate(x, y);
+        tctx.rotate(ang);
+        tctx.beginPath();
+        tctx.moveTo(0, -w * 0.5);
+        tctx.lineTo(len * 0.58, -w * 0.14);
+        tctx.lineTo(len * 0.42, w * 0.05);
+        tctx.lineTo(len, 0);
+        tctx.lineTo(len * 0.45, w * 0.36);
+        tctx.lineTo(0, w * 0.5);
+        tctx.closePath();
+        tctx.fill();
+        tctx.restore();
+      };
+
+      // Sharp jagged bites across SAM edges & inner strokes
+      const topNotches = [
+        [-142, -98, 0.32, 16, 48],
+        [-74, -22, -0.58, 14, 42],
+        [-12, -118, 1.15, 13, 38],
+        [44, -30, -2.1, 15, 44],
+        [108, -104, 2.55, 15, 46],
+        [152, -48, 2.9, 14, 40],
+        [-168, -42, -0.25, 12, 34],
+        [22, -62, 0.45, 11, 32],
       ];
+      topNotches.forEach((n) => carveNotch(cx + n[0], cy + n[1], n[2], n[3], n[4]));
 
+      // Sharp jagged bites across SLICER edges & inner strokes
+      const botNotches = [
+        [-214, 22, 0.4, 12, 36],
+        [-152, 86, -0.75, 13, 34],
+        [-94, 34, 1.4, 11, 30],
+        [-38, 92, -1.2, 12, 32],
+        [22, 16, 1.85, 12, 36],
+        [76, 88, -2.15, 13, 34],
+        [136, 26, 2.6, 12, 34],
+        [192, 80, -2.6, 13, 38],
+        [232, 32, 2.85, 11, 28],
+        [-64, 60, -0.15, 9, 28],
+      ];
+      botNotches.forEach((n) => carveNotch(cx + n[0], cy + n[1], n[2], n[3], n[4]));
+
+      // Crisp clean razor-slit dividing line between SAM and SLICER + subtle jagged cracks
+      for (let i = 0; i < 6; i++) {
+        const bx = cx - 220 + i * 86 + (rand() - 0.5) * 20;
+        const by = cy + (i % 2 === 0 ? -12 : 4);
+        tctx.save();
+        tctx.translate(bx, by);
+        tctx.rotate(-0.18 + (rand() - 0.5) * 0.16);
+        tctx.fillRect(-38, -2.2, 76, 4.4);
+        tctx.restore();
+      }
+
+      // Composite final logo with a razor-sharp diagonal slice offset (like a fresh blade cut!)
       ctx.save();
-      ctx.translate(cx, y + Math.sin(time * 2.1) * 4 * scale);
-      ctx.scale(scale, scale);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      // First word ("SAM") — juicy colorful arcade letters
-      const fontSizeTop = 94;
-      ctx.font = `900 ${fontSizeTop}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
-      const spacingTop = lettersTop.length <= 3 ? 76 : 64;
-      const startXTop = -((lettersTop.length - 1) * spacingTop) / 2;
-
-      lettersTop.forEach((ch, idx) => {
-        const lx = startXTop + idx * spacingTop;
-        const rot = (idx - (lettersTop.length - 1) / 2) * 0.045;
-        const ly = -28 + Math.abs(idx - (lettersTop.length - 1) / 2) * 3.5;
-        const [cTop, cBot] = paletteTop[idx % paletteTop.length];
-
-        ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(rot);
-
-        // Deep carved wood drop shadow
-        ctx.fillStyle = "rgba(18, 6, 1, 0.85)";
-        ctx.fillText(ch, 5, 9);
-
-        // Thick cream-dark outline
-        ctx.lineJoin = "round";
-        ctx.lineWidth = 14;
-        ctx.strokeStyle = "#2b1204";
-        ctx.strokeText(ch, 0, 0);
-
-        // Gradient fill
-        const lg = ctx.createLinearGradient(0, -fontSizeTop * 0.48, 0, fontSizeTop * 0.45);
-        lg.addColorStop(0, cTop);
-        lg.addColorStop(1, cBot);
-        ctx.fillStyle = lg;
-        ctx.fillText(ch, 0, 0);
-
-        // Top gloss rim
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "rgba(255,255,255,0.42)";
-        ctx.strokeText(ch, 0, -1);
-
-        ctx.restore();
-      });
-
-      // Diagonal gleaming katana slash line across the logo
-      ctx.save();
-      ctx.rotate(-0.09);
-      const sg = ctx.createLinearGradient(-220, 12, 220, 12);
-      sg.addColorStop(0, "rgba(255,255,255,0)");
-      sg.addColorStop(0.25, "rgba(255,248,210,0.85)");
-      sg.addColorStop(0.75, "rgba(200,245,255,0.9)");
-      sg.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.strokeStyle = sg;
-      ctx.lineWidth = 5;
-      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(-225, 16);
-      ctx.lineTo(225, 16);
-      ctx.stroke();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cw, 0);
+      ctx.lineTo(cw, cy - 30);
+      ctx.lineTo(0, cy + 44);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(tmp, 6, -3);
       ctx.restore();
 
-      // Second word ("SLICER") — warm carved parchment-gold letters
-      const fontSizeBot = 66;
-      ctx.font = `900 ${fontSizeBot}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
-      const spacingBot = 50;
-      const startXBot = -((lettersBot.length - 1) * spacingBot) / 2;
-      lettersBot.forEach((ch, idx) => {
-        const lx = startXBot + idx * spacingBot;
-        const rot = ((idx % 2 === 0 ? -1 : 1) * 0.04);
-        ctx.save();
-        ctx.translate(lx, 46 + (idx % 2 === 0 ? -2 : 2));
-        ctx.rotate(rot);
-        ctx.fillStyle = "rgba(18, 6, 1, 0.85)";
-        ctx.fillText(ch, 4, 7);
-        ctx.lineJoin = "round";
-        ctx.lineWidth = 11;
-        ctx.strokeStyle = "#331605";
-        ctx.strokeText(ch, 0, 0);
-        const bg = ctx.createLinearGradient(0, -30, 0, 28);
-        bg.addColorStop(0, "#fff8e0");
-        bg.addColorStop(0.55, "#f0cf88");
-        bg.addColorStop(1, "#c28632");
-        ctx.fillStyle = bg;
-        ctx.fillText(ch, 0, 0);
-        ctx.restore();
-      });
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, cy + 49);
+      ctx.lineTo(cw, cy - 25);
+      ctx.lineTo(cw, ch);
+      ctx.lineTo(0, ch);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(tmp, -5, 2);
+      ctx.restore();
 
+      // Subtle clean black outline backing so logo remains sharp even over bright clouds/fruit flashes
+      const outC = makeCanvas(cw, ch);
+      const octx = outC.getContext("2d");
+      octx.shadowColor = "rgba(0, 0, 0, 0.9)";
+      octx.shadowBlur = 10;
+      octx.drawImage(c, 0, 0);
+
+      const entry = { canvas: outC, w: cw, h: ch };
+      this.cache.set(key, entry);
+      return entry;
+    },
+
+    drawTitleLogo(ctx, cx, y, scale, time) {
+      const logo = this.getTitleLogoCanvas();
+      ctx.save();
+      ctx.translate(cx, y + Math.sin(time * 2.0) * 3.5 * scale);
+      ctx.scale(scale * 0.72, scale * 0.72);
+      ctx.drawImage(logo.canvas, -logo.w * 0.5, -logo.h * 0.5, logo.w, logo.h);
       ctx.restore();
     },
 
-    // ---------------- Hanging Wooden Signboard ("SLICE FRUIT TO BEGIN") ----------------
+    // ---------------- Hanging Signboard ("SLICE FRUIT TO BEGIN") — Dark Blue ----------------
     drawHangingSign(ctx, cx, cy, scale, time) {
       const cfg = DojoSlice.CONFIG;
+      const INK = "#0c182b";
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(Math.sin(time * 2.4) * 0.035 - 0.06);
+      ctx.rotate(Math.sin(time * 2.4) * 0.032 - 0.055);
       ctx.scale(scale, scale);
 
-      // Rope nails
-      ctx.strokeStyle = "#cfa972";
-      ctx.lineWidth = 3;
+      // Dark blue hanging cords
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(-48, -32);
+      ctx.moveTo(-48, -31);
       ctx.lineTo(-42, -52);
-      ctx.moveTo(48, -32);
+      ctx.moveTo(48, -31);
       ctx.lineTo(42, -52);
       ctx.stroke();
-
-      // Scroll-style beige wooden banner
-      const g = ctx.createLinearGradient(0, -34, 0, 34);
-      g.addColorStop(0, "#f0dbb0");
-      g.addColorStop(0.5, "#dfc082");
-      g.addColorStop(1, "#b8904c");
-      ctx.fillStyle = g;
-      ctx.strokeStyle = "#3d1e0a";
-      ctx.lineWidth = 4;
-      ctx.shadowColor = "rgba(0,0,0,0.55)";
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 6;
-      ctx.beginPath();
-      ctx.roundRect(-78, -32, 156, 64, 10);
-      ctx.fill();
-      // Fully reset shadow state so signboard text renders razor-sharp!
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = "#2b5b9e";
+      ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Wood rivet dots
-      ctx.fillStyle = "#593014";
+      // Solid comic offset drop shadow
+      ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.arc(-62, -19, 3.5, 0, Math.PI * 2);
-      ctx.arc(62, -19, 3.5, 0, Math.PI * 2);
+      ctx.roundRect(-75, -28, 156, 64, 12);
       ctx.fill();
 
-      // Bold signboard text
-      ctx.fillStyle = "#3d1d06";
+      // Rich dark-blue banner body
+      const g = ctx.createLinearGradient(0, -34, 0, 34);
+      g.addColorStop(0, "#2f62a6");
+      g.addColorStop(0.5, "#1b3f73");
+      g.addColorStop(1, "#0f2547");
+      ctx.fillStyle = g;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-78, -32, 156, 64, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle inner light-blue highlight edge
+      ctx.strokeStyle = "rgba(150, 200, 255, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-58, -25);
+      ctx.lineTo(58, -25);
+      ctx.stroke();
+
+      // Pin studs in muted steel-blue
+      [[-62, -17], [62, -17]].forEach(([rx, ry]) => {
+        ctx.fillStyle = "#4d84cc";
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Crisp white/ice-cream signboard text on dark blue (no star!)
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = '900 18px Impact, "Arial Black", "Trebuchet MS", sans-serif';
+      ctx.lineJoin = "round";
+      ctx.font = '900 18.5px Impact, "Arial Black", "Trebuchet MS", sans-serif';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = INK;
+      ctx.strokeText(cfg.SIGN_TEXT_TOP, 0, -9);
+      ctx.fillStyle = "#f4f8ff";
       ctx.fillText(cfg.SIGN_TEXT_TOP, 0, -9);
-      ctx.font = '900 17px Impact, "Arial Black", "Trebuchet MS", sans-serif';
-      ctx.fillText(cfg.SIGN_TEXT_BOTTOM, 0, 13);
+
+      ctx.font = '900 18px Impact, "Arial Black", "Trebuchet MS", sans-serif';
+      ctx.strokeText(cfg.SIGN_TEXT_BOTTOM, 0, 14);
+      ctx.fillStyle = "#dcebff";
+      ctx.fillText(cfg.SIGN_TEXT_BOTTOM, 0, 14);
 
       ctx.restore();
     },

@@ -178,18 +178,18 @@
       const tide = this.getRiverTide(t);
 
       if (portrait) {
-        const logoScale = Math.max(0.56, Math.min(1.0, w / 520));
+        const logoScale = Math.max(0.56, Math.min(0.95, w / 560));
         const logoX = w * 0.5;
-        const logoY = h * 0.125;
+        const logoY = h * 0.15;
 
         const signScale = Math.max(0.56, Math.min(0.88, base / 560));
         const signX = w * 0.23;
         const signY = h * 0.275;
 
-        const setOuter = Math.max(40, Math.min(54, base * 0.125));
-        const setInner = setOuter * 0.68;
-        const setX = w * 0.77;
-        const setY = h * 0.275;
+        const setX = w - 66;
+        const setY = 34;
+        const setW = 110;
+        const setH = 36;
 
         const panelW = Math.min(240, w - 72);
         const pillW = panelW - 24;
@@ -242,15 +242,13 @@
           },
           settingsRing: {
             id: "settings",
-            fruitId: "kiwi",
             label: "SETTINGS",
             x: setX,
             y: setY,
-            outerR: setOuter,
-            innerR: setInner,
-            fruitR: setInner * 0.7,
-            style: RING_STYLES.purple,
-            spin: -0.52,
+            w: setW,
+            h: setH,
+            outerR: 48,
+            fruitR: 38,
           },
           modesPanel: { x: panelX, y: panelY, w: panelW, h: panelH, headerH },
           modePills,
@@ -258,18 +256,13 @@
       }
 
       // Desktop / landscape layout: rising/falling river tides carrying watermelon left <-> right!
-      const logoScale = Math.max(0.56, Math.min(1.14, base / 540, w / 720));
-      const logoX = w * 0.31;
-      const logoY = h * 0.22;
+      const logoScale = Math.max(0.56, Math.min(1.12, base / 540, w / 720));
+      const logoX = w * 0.23;
+      const logoY = h * 0.23;
 
       const signScale = Math.max(0.62, Math.min(1.1, base / 580));
       const signX = Math.max(92, w * 0.13);
       const signY = h * 0.5;
-
-      const setOuter = Math.max(54, Math.min(82, base * 0.132));
-      const setInner = setOuter * 0.68;
-      const setX = Math.min(w * 0.68, w * 0.56 + setOuter * 0.9);
-      const setY = Math.max(setOuter + 28, h * 0.33);
 
       const panelW = Math.max(176, Math.min(232, w * 0.19));
       const padX = 16;
@@ -285,8 +278,13 @@
       const riverBaseY = h - riverH + tide.levelOffset;
       const freq = 0.0145;
       const maxPanelY = h - riverH - panelH - 24;
-      const panelY = Math.max(20, Math.min(maxPanelY, h * 0.42 - panelH * 0.5));
+      const panelY = Math.max(20, Math.min(maxPanelY, h * 0.44 - panelH * 0.5));
       const pillsTop = panelY + headerH + 8;
+
+      const setX = w - rightMargin - 72;
+      const setY = 44;
+      const setW = 144;
+      const setH = 44;
 
       const modePills = modes.map((modeId, i) => ({
         id: modeId,
@@ -326,15 +324,13 @@
         },
         settingsRing: {
           id: "settings",
-          fruitId: "kiwi",
           label: "SETTINGS",
           x: setX,
           y: setY,
-          outerR: setOuter,
-          innerR: setInner,
-          fruitR: setInner * 0.7,
-          style: RING_STYLES.purple,
-          spin: -0.52,
+          w: setW,
+          h: setH,
+          outerR: 60,
+          fruitR: 42,
         },
         modesPanel: { x: panelX, y: panelY, w: panelW, h: panelH, headerH },
         modePills,
@@ -404,28 +400,32 @@
       Sprites.drawTitleLogo(ctx, layout.logo.x, layout.logo.y + slideUp * 0.95, layout.logo.scale, time);
       Sprites.drawHangingSign(ctx, layout.sign.x, layout.sign.y + slideUp * 0.75, layout.sign.scale, time);
 
-      // SETTINGS purple circular ring with spinning Kiwi inside
-      const sRing = layout.settingsRing;
+      // Clean boxless SETTINGS text in the top-right corner (no ring, no kiwi!)
+      const sBtn = layout.settingsRing;
+      const sHovered = this.hoveredId === "settings";
+      const sFont = layout.portrait ? 21 : 27;
+      const INK_S = "#1c2638";
       ctx.save();
-      ctx.globalAlpha = fade;
-      Sprites.drawRingButton(
-        ctx,
-        sRing.x,
-        sRing.y + slideUp * 1.1,
-        sRing.outerR,
-        sRing.innerR,
-        sRing.style,
-        sRing.label,
-        time,
-        sRing.spin,
-        this.hoveredId === sRing.id ? 1.07 : 1.0
-      );
-      const kiwiSprite = Sprites.getWholeFruitCanvas(sRing.fruitId, sRing.fruitR);
-      ctx.save();
-      ctx.translate(sRing.x, sRing.y + slideUp * 1.1 + Math.sin(time * 2.8 + 1.4) * 3);
-      ctx.rotate(time * -0.7);
-      ctx.drawImage(kiwiSprite.canvas, -kiwiSprite.half, -kiwiSprite.half);
-      ctx.restore();
+      ctx.translate(sBtn.x, sBtn.y + slideUp * 0.75);
+      if (sHovered) ctx.scale(1.08, 1.08);
+      ctx.font = `900 ${sFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.fillStyle = INK_S;
+      ctx.fillText(sBtn.label, 2.5, 3.5);
+      ctx.lineWidth = 5.5;
+      ctx.strokeStyle = INK_S;
+      ctx.strokeText(sBtn.label, 0, 0);
+      if (sHovered) {
+        ctx.fillStyle = "#ffe07d";
+      } else {
+        const sg = ctx.createLinearGradient(0, -sFont * 0.42, 0, sFont * 0.42);
+        sg.addColorStop(0, "#fffdf5");
+        sg.addColorStop(1, "#e8dec2");
+        ctx.fillStyle = sg;
+      }
+      ctx.fillText(sBtn.label, 0, 0);
       ctx.restore();
 
       // Animated small river with rising/falling reversing tides + drifting real watermelon!
@@ -438,21 +438,21 @@
       ctx.save();
       ctx.translate(0, riverSlideY);
 
-      // Back darker tide wave layer behind the floating watermelon
+      // Back translucent reddish-black glassy wave layer behind the floating watermelon
       const backGrad = ctx.createLinearGradient(0, rv.y - 22, 0, h);
-      backGrad.addColorStop(0, "#3b9ab8");
-      backGrad.addColorStop(0.45, "#236c8c");
-      backGrad.addColorStop(1, "#123c54");
-      Sprites.drawRiverWave(ctx, w, h, rv.y - 10, layout.portrait ? 9 : 11.5, freq * 0.85, tide.wavePhase * 0.72, backGrad, "rgba(224, 248, 255, 0.58)", 2.8);
+      backGrad.addColorStop(0, "rgba(135, 20, 32, 0.28)");
+      backGrad.addColorStop(0.5, "rgba(62, 10, 18, 0.36)");
+      backGrad.addColorStop(1, "rgba(14, 4, 7, 0.48)");
+      Sprites.drawRiverWave(ctx, w, h, rv.y - 10, layout.portrait ? 9 : 11.5, freq * 0.85, tide.wavePhase * 0.72, backGrad, "rgba(225, 86, 104, 0.44)", 2.3);
 
-      // Mid vibrant cerulean tide wave carrying the watermelon
+      // Mid transparent dark-crimson tide wave carrying the watermelon
       const midGrad = ctx.createLinearGradient(0, rv.y - 4, 0, h);
-      midGrad.addColorStop(0, "#47b5d4");
-      midGrad.addColorStop(0.38, "#227ea3");
-      midGrad.addColorStop(1, "#103a52");
-      Sprites.drawRiverWave(ctx, w, h, rv.y + 6, layout.portrait ? 9.5 : 11, freq, tide.wavePhase, midGrad, "rgba(245, 253, 255, 0.9)", 3.8);
+      midGrad.addColorStop(0, "rgba(155, 24, 38, 0.3)");
+      midGrad.addColorStop(0.45, "rgba(68, 10, 18, 0.38)");
+      midGrad.addColorStop(1, "rgba(12, 3, 6, 0.52)");
+      Sprites.drawRiverWave(ctx, w, h, rv.y + 6, layout.portrait ? 9.5 : 11, freq, tide.wavePhase, midGrad, "rgba(255, 118, 134, 0.68)", 3.0);
 
-      // Trailing white wake streaks behind the drifting watermelon showing tide direction!
+      // Trailing crimson-tinted wake streaks behind the drifting watermelon showing tide direction!
       if (transitionT === 0) {
         const wakeDir = tide.dir >= 0 ? -1 : 1; // trails behind direction of travel
         const wakeStrength = Math.min(1, Math.abs(tide.dir) * 1.4);
@@ -463,7 +463,7 @@
           const wx = wm.x + wakeDir * offset;
           const wy = wm.waveY + 8 + k * 5;
           const len = (wm.fruitR * 0.65 - k * 10) * (0.4 + 0.6 * wakeStrength);
-          ctx.strokeStyle = `rgba(235, 251, 255, ${(0.55 - k * 0.14) * wakeStrength})`;
+          ctx.strokeStyle = `rgba(255, 132, 148, ${(0.52 - k * 0.14) * wakeStrength})`;
           ctx.lineWidth = Math.max(1.5, 4 - k * 0.9);
           ctx.beginPath();
           ctx.moveTo(wx, wy);
@@ -478,9 +478,9 @@
         for (let i = 0; i < 2; i++) {
           const p = (time * 0.72 + i * 0.5) % 1;
           ctx.save();
-          ctx.globalAlpha = (1 - p) * 0.56;
-          ctx.strokeStyle = "#e8f9ff";
-          ctx.lineWidth = 2.4;
+          ctx.globalAlpha = (1 - p) * 0.54;
+          ctx.strokeStyle = "#ff9ea9";
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.ellipse(ripX, ripY, wm.fruitR * (0.72 + p * 0.8), wm.fruitR * (0.13 + p * 0.1), 0, 0, Math.PI * 2);
           ctx.stroke();
@@ -488,22 +488,10 @@
         }
       }
 
-      // Draw the floating real watermelon drifting left <-> right with the tides!
+      // Draw the floating real watermelon drifting left <-> right with the tides (no glow halo)
       if (transitionT === 0) {
-        const hoverScale = this.hoveredId === "start" ? 1.09 : 1.0;
+        const hoverScale = this.hoveredId === "start" ? 1.07 : 1.0;
         const wmSprite = Sprites.getWholeFruitCanvas("watermelon", wm.fruitR);
-
-        ctx.save();
-        const glowPulse = 0.5 + 0.5 * Math.sin(time * 3.8);
-        const halo = ctx.createRadialGradient(wm.x, wm.y, wm.fruitR * 0.4, wm.x, wm.y, wm.fruitR * 1.48);
-        halo.addColorStop(0, `rgba(255, 252, 224, ${0.26 + glowPulse * 0.16})`);
-        halo.addColorStop(0.65, `rgba(110, 228, 255, ${0.14 + glowPulse * 0.08})`);
-        halo.addColorStop(1, "rgba(110, 228, 255, 0)");
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(wm.x, wm.y, wm.fruitR * 1.48, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
 
         ctx.save();
         ctx.translate(wm.x, wm.y);
@@ -513,14 +501,14 @@
         ctx.restore();
       }
 
-      // Foreground translucent lapping tide wave right in FRONT of the watermelon's submerged bottom!
+      // Foreground transparent reddish-black lapping wave right in FRONT of the watermelon's bottom!
       const fgGrad = ctx.createLinearGradient(0, rv.y + 18, 0, h);
-      fgGrad.addColorStop(0, "rgba(44, 152, 186, 0.78)");
-      fgGrad.addColorStop(0.32, "rgba(25, 102, 134, 0.92)");
-      fgGrad.addColorStop(1, "#0d3147");
-      Sprites.drawRiverWave(ctx, w, h, rv.y + 26, layout.portrait ? 8 : 9.5, freq * 1.18, tide.wavePhase * 1.18 + 1.2, fgGrad, "rgba(244, 253, 255, 0.76)", 3.2);
+      fgGrad.addColorStop(0, "rgba(118, 16, 28, 0.28)");
+      fgGrad.addColorStop(0.4, "rgba(48, 7, 13, 0.4)");
+      fgGrad.addColorStop(1, "rgba(8, 2, 4, 0.54)");
+      Sprites.drawRiverWave(ctx, w, h, rv.y + 26, layout.portrait ? 8 : 9.5, freq * 1.18, tide.wavePhase * 1.18 + 1.2, fgGrad, "rgba(240, 102, 118, 0.58)", 2.6);
 
-      // Sunlit shimmer dashes sliding left <-> right strictly in the tide's flow direction!
+      // Subtle crimson shimmer dashes sliding left <-> right strictly in the tide's flow direction!
       ctx.save();
       ctx.lineCap = "round";
       const dashCount = layout.portrait ? 6 : 12;
@@ -531,7 +519,7 @@
         const dx = ((rawX % span) + span) % span - 80;
         const dy = rv.y + 34 + ((i * 29) % Math.max(24, rv.h - 46));
         const len = 26 + (i % 3) * 18;
-        ctx.strokeStyle = `rgba(225, 249, 255, ${0.26 + 0.14 * Math.sin(time * 3 + i)})`;
+        ctx.strokeStyle = `rgba(220, 74, 92, ${0.24 + 0.14 * Math.sin(time * 3 + i)})`;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(dx, dy);
@@ -540,24 +528,31 @@
       }
       ctx.restore();
 
-      // Clean boxless "SLICE TO START" label gliding right above the drifting watermelon
+      // Clean dark-blue "SLICE TO START" label gliding above the watermelon (no stars!)
       if (transitionT === 0) {
-        const lblFont = layout.portrait ? 19 : Math.max(20, Math.min(26, wm.fruitR * 0.4));
+        const lblFont = layout.portrait ? 19 : Math.max(21, Math.min(27, wm.fruitR * 0.42));
         const lblY = wm.y - wm.fruitR - lblFont * 0.85 + Math.sin(time * 3.4) * 3;
-        const INK = "#1c2638";
+        const INK = "#0c182b";
         ctx.save();
         ctx.font = `900 ${lblFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.lineJoin = "round";
-        ctx.fillStyle = INK;
-        ctx.fillText("SLICE TO START", wm.x + 2, lblY + 3);
-        ctx.lineWidth = 5.5;
+
+        // Crisp light-cream halo outline so dark blue pops sharply over any cloud tone
+        ctx.lineWidth = 6.5;
+        ctx.strokeStyle = "rgba(244, 248, 255, 0.9)";
+        ctx.strokeText("SLICE TO START", wm.x, lblY);
+
+        ctx.lineWidth = 3.2;
         ctx.strokeStyle = INK;
         ctx.strokeText("SLICE TO START", wm.x, lblY);
-        const lg = ctx.createLinearGradient(0, lblY - lblFont * 0.45, 0, lblY + lblFont * 0.45);
-        lg.addColorStop(0, "#fff8d9");
-        lg.addColorStop(1, "#ffca45");
+
+        // Rich dark-blue gradient matching the hanging signboard
+        const lg = ctx.createLinearGradient(0, lblY - lblFont * 0.46, 0, lblY + lblFont * 0.46);
+        lg.addColorStop(0, "#2f64ab");
+        lg.addColorStop(0.52, "#193c70");
+        lg.addColorStop(1, "#0e2242");
         ctx.fillStyle = lg;
         ctx.fillText("SLICE TO START", wm.x, lblY);
         ctx.restore();
@@ -580,50 +575,30 @@
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
 
-      // Small decorative 4-point star helper matching the background sky sparkles
-      const drawSparkle = (sx, sy, sr, color) => {
-        ctx.save();
-        ctx.fillStyle = color;
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = Math.max(1.5, sr * 0.16);
-        ctx.beginPath();
-        for (let k = 0; k < 8; k++) {
-          const rad = k % 2 === 0 ? sr : sr * 0.28;
-          const ang = (k / 8) * Math.PI * 2;
-          const px = sx + Math.cos(ang) * rad;
-          const py = sy + Math.sin(ang) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      };
-
-      // Bold cel-shaded MODES heading directly on the background
+      // Bold dark-blue MODES heading directly on the background (matches sign & SLICE TO START!)
       const headFont = layout.portrait ? 24 : Math.max(30, Math.min(38, mp.w * 0.18));
       const headY = mp.y + mp.headerH * 0.5;
       ctx.font = `900 ${headFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
 
-      // Hard comic offset drop shadow
-      ctx.fillStyle = INK;
-      ctx.fillText("MODES", centerX + 3, headY + 4);
-      ctx.lineWidth = Math.max(6, headFont * 0.2);
-      ctx.strokeStyle = INK;
+      // Crisp light halo so dark blue pops sharply over the dark backdrop
+      ctx.lineWidth = Math.max(9, headFont * 0.28);
+      ctx.strokeStyle = "rgba(244, 248, 255, 0.88)";
+      ctx.strokeText("MODES", centerX, headY);
+      ctx.lineWidth = Math.max(4, headFont * 0.12);
+      ctx.strokeStyle = "#0c182b";
       ctx.strokeText("MODES", centerX, headY);
       const hg = ctx.createLinearGradient(0, headY - headFont * 0.48, 0, headY + headFont * 0.46);
-      hg.addColorStop(0, "#fff8e0");
-      hg.addColorStop(0.55, "#ffd15c");
-      hg.addColorStop(1, "#e89226");
+      hg.addColorStop(0, "#2f64ab");
+      hg.addColorStop(0.52, "#193c70");
+      hg.addColorStop(1, "#0e2242");
       ctx.fillStyle = hg;
       ctx.fillText("MODES", centerX, headY);
 
-      // Tapered coral brush underline directly under MODES (no box!)
+      // Tapered matching dark-blue brush underline directly under MODES (no stars!)
       const lineW = layout.portrait ? 86 : 112;
       const lineY = mp.y + mp.headerH - 2;
-      ctx.fillStyle = "#e04f44";
-      ctx.strokeStyle = INK;
+      ctx.fillStyle = "#193c70";
+      ctx.strokeStyle = "#0c182b";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(centerX - lineW * 0.5, lineY);
@@ -633,10 +608,7 @@
       ctx.fill();
       ctx.stroke();
 
-      // Tiny gold sparkle beside the heading
-      drawSparkle(centerX + lineW * 0.56 + 6, headY - headFont * 0.24, layout.portrait ? 7 : 9, "#ffd25a");
-
-      // Vertically stacked mode names written directly on the background (NO boxes / pills!)
+      // Vertically stacked mode names written directly on the background (static, no stars!)
       layout.modePills.forEach((pill) => {
         const mode = modes[pill.id];
         const active = state.modeId === pill.id;
@@ -646,7 +618,7 @@
         const baseFont = layout.portrait
           ? Math.max(20, Math.round(pill.h * 0.68))
           : Math.max(26, Math.round(pill.h * 0.66));
-        const sc = active ? 1.12 : hovered ? 1.08 : 1.0;
+        const sc = active ? 1.06 : hovered ? 1.05 : 1.0;
 
         ctx.save();
         ctx.translate(cx, cy);
@@ -662,33 +634,8 @@
         ctx.strokeStyle = INK;
         ctx.strokeText(mode.label, 0, 0);
 
-        if (active) {
-          // Coral-red martial-arts gi gradient for selected mode
-          const ag = ctx.createLinearGradient(0, -baseFont * 0.45, 0, baseFont * 0.45);
-          ag.addColorStop(0, "#ff9366");
-          ag.addColorStop(0.52, "#e84f44");
-          ag.addColorStop(1, "#b82d2b");
-          ctx.fillStyle = ag;
-          ctx.fillText(mode.label, 0, 0);
-
-          // Crisp accent katana swipe underline beneath active word
-          const tw = ctx.measureText(mode.label).width;
-          ctx.fillStyle = "#ffe27a";
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(-tw * 0.52, baseFont * 0.5);
-          ctx.quadraticCurveTo(0, baseFont * 0.44, tw * 0.54, baseFont * 0.52);
-          ctx.quadraticCurveTo(0, baseFont * 0.6, -tw * 0.52, baseFont * 0.5);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          // Golden star selector marker on left & right of selected mode
-          const pulse = 0.92 + 0.14 * Math.sin(time * 6.5);
-          drawSparkle(-tw * 0.5 - 15, -1, (layout.portrait ? 7 : 8.5) * pulse, "#ffd859");
-          drawSparkle(tw * 0.5 + 15, -1, (layout.portrait ? 6 : 7.5) * pulse, "#fff2bd");
-        } else if (hovered) {
+        if (active || hovered) {
+          // Clean yellow highlight matching the SETTINGS hover color
           ctx.fillStyle = "#ffe07d";
           ctx.fillText(mode.label, 0, 0);
         } else {

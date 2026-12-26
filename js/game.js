@@ -87,6 +87,7 @@
     elapsedPlay: 0,
     runsPlayed: 0,
     isNewBest: false,
+    milestonePlayed: false,
     freezeTimer: 0,
     frenzyTimer: 0,
     frenzySpawnTick: 0,
@@ -318,6 +319,7 @@
       if (this.paused) {
         Portal.gameplayStop();
         this.pointers.clear();
+        Audio.stopMilestone();
       } else if (this.state === "PLAYING" || this.state === "READY") {
         Portal.gameplayStart();
         this.lastFrameAt = performance.now();
@@ -375,7 +377,7 @@
       const layout = UI.getTitleLayout(this.w, this.h, this.time);
       const sr = layout.startRing;
       this.spawnFruitSliceFX(CFG.FRUITS[0], sr.x, sr.y, sr.fruitR, cutAngle, false);
-      // Add sparkling river water splash droplets bursting up around the floating watermelon!
+      // Add dark-crimson river splash droplets bursting up around the floating watermelon!
       for (let i = 0; i < 16; i++) {
         const ang = randRange(-Math.PI * 0.92, -Math.PI * 0.08);
         const speed = randRange(160, 420);
@@ -385,7 +387,7 @@
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
           r: randRange(3.5, 8),
-          color: i % 2 === 0 ? "#e8fbff" : "#56ccf2",
+          color: i % 2 === 0 ? "#ff6b80" : "#78101c",
           life: randRange(0.45, 0.78),
           maxLife: 0.78,
         });
@@ -409,6 +411,8 @@
       this.waveIndex = 0;
       this.elapsedPlay = 0;
       this.isNewBest = false;
+      this.milestonePlayed = false;
+      Audio.stopMilestone();
       this.freezeTimer = 0;
       this.frenzyTimer = 0;
       this.frenzySpawnTick = 0;
@@ -424,6 +428,7 @@
 
     goToTitle() {
       Portal.gameplayStop();
+      Audio.stopMilestone();
       this.clearPlayfield();
       this.state = "TITLE";
       this.stateTimer = 0;
@@ -484,6 +489,11 @@
           lastAt: performance.now(),
           trail: [{ x: pos.x, y: pos.y, age: 0 }],
           slicedRing: false,
+          slicedAny: false,
+          lastSliceAt: 0,
+          emptyPlayedInStroke: false,
+          moveDist: 0,
+          maxSpeed: 0,
         };
         this.pointers.set(e.pointerId, ptr);
       });
@@ -510,13 +520,28 @@
           if (ptr.trail.length > CFG.MAX_TRAIL_POINTS) ptr.trail.shift();
 
           const speed = (segLen / dtMs) * 1000;
+          ptr.moveDist += segLen;
+          if (speed > ptr.maxSpeed) ptr.maxSpeed = speed;
           if (speed > 420) {
-            Audio.whoosh(Math.min(1, speed / 2200));
             this.spawnBladeSparks(ptr.x, ptr.y, dx, dy);
           }
 
           if (this.state === "PLAYING" && speed >= CFG.MIN_SLICE_SPEED) {
-            this.checkPlayfieldSlice(ptr.prevX, ptr.prevY, ptr.x, ptr.y, dx, dy, e.pointerId);
+            const hit = this.checkPlayfieldSlice(ptr.prevX, ptr.prevY, ptr.x, ptr.y, dx, dy, e.pointerId);
+            if (hit) {
+              ptr.slicedAny = true;
+              ptr.lastSliceAt = now;
+            } else if (
+              !ptr.slicedAny &&
+              !ptr.emptyPlayedInStroke &&
+              ptr.moveDist >= 110 &&
+              speed >= 480 &&
+              now - ptr.lastSliceAt >= 300
+            ) {
+              // Fast blank swipe across empty space plays the custom empty-slice sound!
+              Audio.emptySlice();
+              ptr.emptyPlayedInStroke = true;
+            }
           } else if (this.state === "TITLE" && !ptr.slicedRing && speed >= CFG.MIN_SLICE_SPEED * 0.7) {
             if (this.checkTitleSlice(ptr.prevX, ptr.prevY, ptr.x, ptr.y, Math.atan2(dy, dx))) {
               ptr.slicedRing = true;
@@ -542,6 +567,16 @@
           } else if (this.state === "SUMMARY" && this.summary.slide > 0.65) {
             this.checkSummaryTap(pos.x, pos.y);
           }
+        } else if (
+          this.state === "PLAYING" &&
+          !this.settingsOpen &&
+          !this.paused &&
+          !ptr.slicedAny &&
+          !ptr.emptyPlayedInStroke &&
+          ptr.moveDist >= 60 &&
+          ptr.maxSpeed >= 240
+        ) {
+          Audio.emptySlice();
         }
         if (ptr.trail.length >= 2) {
           this.fadingTrails.push(ptr.trail.slice());
@@ -630,9 +665,6 @@
         return true;
       }
       if (distToSegmentSq(l.settingsRing.x, l.settingsRing.y, ax, ay, bx, by) <= l.settingsRing.fruitR * l.settingsRing.fruitR * 1.15) {
-        const kiwi = CFG.FRUITS.find((f) => f.id === "kiwi");
-        if (kiwi) this.spawnFruitSliceFX(kiwi, l.settingsRing.x, l.settingsRing.y, l.settingsRing.fruitR, angle, false);
-        Audio.slice(1.15, false);
         this.openSettings();
         return true;
       }
@@ -675,6 +707,7 @@
     // ---------------- Playfield Slicing Logic ----------------
     checkPlayfieldSlice(ax, ay, bx, by, dx, dy, pointerId) {
       const angle = Math.atan2(dy, dx);
+      let hitAny = false;
       for (let i = this.entities.length - 1; i >= 0; i--) {
         const ent = this.entities[i];
         if (ent.sliced) continue;
@@ -682,14 +715,16 @@
         const hitR = ent.radius * hitScale;
         if (distToSegmentSq(ent.x, ent.y, ax, ay, bx, by) <= hitR * hitR) {
           ent.sliced = true;
+          hitAny = true;
           if (ent.type === "bomb") {
             this.handleBombHit(ent);
-            return;
+            return true;
           }
           this.handleFruitHit(ent, angle, dx, dy, pointerId);
           this.entities.splice(i, 1);
         }
       }
+      return hitAny;
     },
 
     handleFruitHit(ent, angle, dx, dy, pointerId) {
@@ -766,6 +801,19 @@
         Audio.combo(c);
         this.spawnStarBurst(cx, cy, "#ffe46b", 10);
       }
+
+      // Play milestone background voice once when crossing >50 (Classic) or >100 (Zen/Arcade)
+      this.checkMilestoneAudio();
+    },
+
+    checkMilestoneAudio() {
+      if (this.milestonePlayed) return;
+      const thresholds = CFG.MILESTONE_SCORE || {};
+      const limit = typeof thresholds[this.modeId] === "number" ? thresholds[this.modeId] : 100;
+      if (this.score > limit) {
+        this.milestonePlayed = true;
+        Audio.playMilestone();
+      }
     },
 
     activateSpecial(kind, x, y, label) {
@@ -823,6 +871,7 @@
 
     saveRunEndStats() {
       Portal.gameplayStop();
+      Audio.stopMilestone();
       this.runsPlayed++;
       if (this.score > this.bestScore) {
         this.bestScore = this.score;

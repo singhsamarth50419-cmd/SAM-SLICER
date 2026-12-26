@@ -150,12 +150,32 @@
       this.els.pauseOverlay.classList.toggle("is-hidden", !visible);
     },
 
+    // Unified river tide motion: u in [-1, 1] drifts left <-> right; dir is exact flow velocity direction
+    getRiverTide(time) {
+      const omega = 0.42; // ~15s full ebb & flow cycle
+      const u = Math.sin(time * omega);
+      const dir = Math.cos(time * omega); // >0 flowing left->right, <0 flowing right->left
+      const wavePhase = u * 16.0; // exact integral direction: crests travel with u/dir!
+      const levelOffset = -Math.sin(time * omega * 2.0) * 6.5; // high tide swell / low tide ebb
+      return { u, dir, wavePhase, levelOffset };
+    },
+
+    sampleWaveY(x, baseY, amp, freq, phase) {
+      return (
+        baseY +
+        Math.sin(x * freq - phase) * amp +
+        Math.cos(x * freq * 0.52 - phase * 0.68) * (amp * 0.42) +
+        Math.sin(x * freq * 1.9 - phase * 1.35) * (amp * 0.18)
+      );
+    },
+
     // ---------------- Responsive Layout Computation ----------------
     getTitleLayout(w, h, time) {
       const t = time || 0;
       const portrait = h > w * 1.05;
       const base = Math.min(w, h);
       const modes = DojoSlice.CONFIG.MODE_ORDER;
+      const tide = this.getRiverTide(t);
 
       if (portrait) {
         const logoScale = Math.max(0.56, Math.min(1.0, w / 520));
@@ -190,20 +210,22 @@
           h: pillH,
         }));
 
-        // Small river across the bottom with floating watermelon above it
-        const riverH = Math.max(96, Math.min(126, h * 0.14));
-        const riverY = h - riverH;
-        const wmR = Math.max(44, Math.min(58, w * 0.135));
-        const wmX = w * 0.5;
-        const waveAtWm =
-          Math.sin(wmX * 0.022 + t * 2.1) * 5.5 +
-          Math.cos(wmX * 0.012 - t * 1.45) * 2.3;
-        const wmY = riverY + waveAtWm - wmR * 0.34;
-        const wmTilt = Math.cos(wmX * 0.022 + t * 2.1) * 0.075;
+        // Small river across the bottom with rising/falling tides & drifting watermelon
+        const riverH = Math.max(98, Math.min(128, h * 0.145));
+        const riverBaseY = h - riverH + tide.levelOffset;
+        const freq = 0.022;
+        const wmR = Math.max(42, Math.min(54, w * 0.13));
+        const maxDrift = Math.max(40, w * 0.5 - wmR - 22);
+        const wmX = w * 0.5 + tide.u * maxDrift;
+        const waveAtWm = this.sampleWaveY(wmX, riverBaseY + 6, 9.5, freq, tide.wavePhase);
+        const slope = (this.sampleWaveY(wmX + 6, riverBaseY + 6, 9.5, freq, tide.wavePhase) - waveAtWm) / 6;
+        const wmY = waveAtWm - wmR * 0.36;
+        const wmTilt = Math.max(-0.26, Math.min(0.26, slope * 0.7 + tide.dir * 0.12));
 
         return {
           portrait: true,
-          river: { y: riverY, h: riverH },
+          tide,
+          river: { y: riverBaseY, h: riverH, freq },
           logo: { x: logoX, y: logoY, scale: logoScale },
           sign: { x: signX, y: signY, scale: signScale },
           startRing: {
@@ -216,7 +238,7 @@
             innerR: wmR,
             fruitR: wmR,
             tilt: wmTilt,
-            waveY: riverY + waveAtWm,
+            waveY: waveAtWm,
           },
           settingsRing: {
             id: "settings",
@@ -235,7 +257,7 @@
         };
       }
 
-      // Desktop / landscape layout: river at bottom with floating watermelon + boxless MODES on right
+      // Desktop / landscape layout: rising/falling river tides carrying watermelon left <-> right!
       const logoScale = Math.max(0.56, Math.min(1.14, base / 540, w / 720));
       const logoX = w * 0.31;
       const logoY = h * 0.22;
@@ -259,9 +281,10 @@
       const panelH = headerH + modes.length * pillH + (modes.length - 1) * pillGap + footerH + 20;
       const rightMargin = Math.max(20, w * 0.032);
       const panelX = w - rightMargin - panelW;
-      const riverH = Math.max(88, Math.min(126, h * 0.165));
-      const riverY = h - riverH;
-      const maxPanelY = riverY - panelH - 18;
+      const riverH = Math.max(94, Math.min(132, h * 0.17));
+      const riverBaseY = h - riverH + tide.levelOffset;
+      const freq = 0.0145;
+      const maxPanelY = h - riverH - panelH - 24;
       const panelY = Math.max(20, Math.min(maxPanelY, h * 0.42 - panelH * 0.5));
       const pillsTop = panelY + headerH + 8;
 
@@ -273,18 +296,20 @@
         h: pillH,
       }));
 
-      // Floating watermelon above the bottom river waves
+      // Floating watermelon sweeps smoothly across the river left <-> right with the tides
       const wmR = Math.max(48, Math.min(68, base * 0.094));
-      const wmX = w * 0.46;
-      const waveAtWm =
-        Math.sin(wmX * 0.015 + t * 2.1) * 6.5 +
-        Math.cos(wmX * 0.0085 - t * 1.45) * 2.8;
-      const wmY = riverY + waveAtWm - wmR * 0.36;
-      const wmTilt = Math.cos(wmX * 0.015 + t * 2.1) * 0.075;
+      const marginX = Math.max(wmR + 36, w * 0.14);
+      const maxDrift = Math.max(120, w * 0.5 - marginX);
+      const wmX = w * 0.5 + tide.u * maxDrift;
+      const waveAtWm = this.sampleWaveY(wmX, riverBaseY + 6, 11, freq, tide.wavePhase);
+      const slope = (this.sampleWaveY(wmX + 8, riverBaseY + 6, 11, freq, tide.wavePhase) - waveAtWm) / 8;
+      const wmY = waveAtWm - wmR * 0.36;
+      const wmTilt = Math.max(-0.26, Math.min(0.26, slope * 0.75 + tide.dir * 0.14));
 
       return {
         portrait: false,
-        river: { y: riverY, h: riverH },
+        tide,
+        river: { y: riverBaseY, h: riverH, freq },
         logo: { x: logoX, y: logoY, scale: logoScale },
         sign: { x: signX, y: signY, scale: signScale },
         startRing: {
@@ -297,7 +322,7 @@
           innerR: wmR,
           fruitR: wmR,
           tilt: wmTilt,
-          waveY: riverY + waveAtWm,
+          waveY: waveAtWm,
         },
         settingsRing: {
           id: "settings",
@@ -403,52 +428,71 @@
       ctx.restore();
       ctx.restore();
 
-      // Animated small river with rolling waves at the bottom + floating real watermelon!
+      // Animated small river with rising/falling reversing tides + drifting real watermelon!
       const rv = layout.river;
+      const tide = layout.tide;
       const wm = layout.startRing;
-      const freq = layout.portrait ? 0.022 : 0.015;
-      const riverSlideY = easeOut * (rv.h + 140);
+      const freq = rv.freq;
+      const riverSlideY = easeOut * (rv.h + 150);
 
       ctx.save();
       ctx.translate(0, riverSlideY);
 
-      // Back darker wave layer behind the floating watermelon
-      const backGrad = ctx.createLinearGradient(0, rv.y - 18, 0, h);
+      // Back darker tide wave layer behind the floating watermelon
+      const backGrad = ctx.createLinearGradient(0, rv.y - 22, 0, h);
       backGrad.addColorStop(0, "#3b9ab8");
       backGrad.addColorStop(0.45, "#236c8c");
       backGrad.addColorStop(1, "#123c54");
-      Sprites.drawRiverWave(ctx, w, h, rv.y - 8, 7, freq * 0.85, 1.5, time, backGrad, "rgba(224, 248, 255, 0.55)", 2.5);
+      Sprites.drawRiverWave(ctx, w, h, rv.y - 10, layout.portrait ? 9 : 11.5, freq * 0.85, tide.wavePhase * 0.72, backGrad, "rgba(224, 248, 255, 0.58)", 2.8);
 
-      // Mid vibrant cerulean river wave
-      const midGrad = ctx.createLinearGradient(0, rv.y, 0, h);
-      midGrad.addColorStop(0, "#46b0cf");
-      midGrad.addColorStop(0.35, "#247fa3");
+      // Mid vibrant cerulean tide wave carrying the watermelon
+      const midGrad = ctx.createLinearGradient(0, rv.y - 4, 0, h);
+      midGrad.addColorStop(0, "#47b5d4");
+      midGrad.addColorStop(0.38, "#227ea3");
       midGrad.addColorStop(1, "#103a52");
-      Sprites.drawRiverWave(ctx, w, h, rv.y + 4, 6.5, freq, 2.1, time, midGrad, "rgba(242, 252, 255, 0.85)", 3.5);
+      Sprites.drawRiverWave(ctx, w, h, rv.y + 6, layout.portrait ? 9.5 : 11, freq, tide.wavePhase, midGrad, "rgba(245, 253, 255, 0.9)", 3.8);
 
-      // Soft expanding white ripple rings around the floating watermelon waterline
+      // Trailing white wake streaks behind the drifting watermelon showing tide direction!
       if (transitionT === 0) {
+        const wakeDir = tide.dir >= 0 ? -1 : 1; // trails behind direction of travel
+        const wakeStrength = Math.min(1, Math.abs(tide.dir) * 1.4);
+        ctx.save();
+        ctx.lineCap = "round";
+        for (let k = 0; k < 3; k++) {
+          const offset = wm.fruitR * (0.75 + k * 0.55);
+          const wx = wm.x + wakeDir * offset;
+          const wy = wm.waveY + 8 + k * 5;
+          const len = (wm.fruitR * 0.65 - k * 10) * (0.4 + 0.6 * wakeStrength);
+          ctx.strokeStyle = `rgba(235, 251, 255, ${(0.55 - k * 0.14) * wakeStrength})`;
+          ctx.lineWidth = Math.max(1.5, 4 - k * 0.9);
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.quadraticCurveTo(wx + wakeDir * len * 0.5, wy - 3 + k * 2, wx + wakeDir * len, wy + 1);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Soft expanding ripple rings around the waterline
         const ripX = wm.x;
-        const ripY = rv.y + 18;
+        const ripY = wm.waveY + 12;
         for (let i = 0; i < 2; i++) {
           const p = (time * 0.72 + i * 0.5) % 1;
           ctx.save();
-          ctx.globalAlpha = (1 - p) * 0.58;
+          ctx.globalAlpha = (1 - p) * 0.56;
           ctx.strokeStyle = "#e8f9ff";
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.ellipse(ripX, ripY, wm.fruitR * (0.72 + p * 0.82), wm.fruitR * (0.14 + p * 0.1), 0, 0, Math.PI * 2);
+          ctx.ellipse(ripX, ripY, wm.fruitR * (0.72 + p * 0.8), wm.fruitR * (0.13 + p * 0.1), 0, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
       }
 
-      // Draw the floating real watermelon nestled in the river waves
+      // Draw the floating real watermelon drifting left <-> right with the tides!
       if (transitionT === 0) {
         const hoverScale = this.hoveredId === "start" ? 1.09 : 1.0;
         const wmSprite = Sprites.getWholeFruitCanvas("watermelon", wm.fruitR);
 
-        // Soft warm aqua halo behind watermelon so players instantly spot the interactive target
         ctx.save();
         const glowPulse = 0.5 + 0.5 * Math.sin(time * 3.8);
         const halo = ctx.createRadialGradient(wm.x, wm.y, wm.fruitR * 0.4, wm.x, wm.y, wm.fruitR * 1.48);
@@ -469,23 +513,25 @@
         ctx.restore();
       }
 
-      // Foreground translucent lapping wave right in FRONT of the watermelon's submerged bottom!
+      // Foreground translucent lapping tide wave right in FRONT of the watermelon's submerged bottom!
       const fgGrad = ctx.createLinearGradient(0, rv.y + 18, 0, h);
       fgGrad.addColorStop(0, "rgba(44, 152, 186, 0.78)");
       fgGrad.addColorStop(0.32, "rgba(25, 102, 134, 0.92)");
       fgGrad.addColorStop(1, "#0d3147");
-      Sprites.drawRiverWave(ctx, w, h, rv.y + 24, 6, freq * 1.15, 2.75, time + 1.2, fgGrad, "rgba(244, 253, 255, 0.72)", 3);
+      Sprites.drawRiverWave(ctx, w, h, rv.y + 26, layout.portrait ? 8 : 9.5, freq * 1.18, tide.wavePhase * 1.18 + 1.2, fgGrad, "rgba(244, 253, 255, 0.76)", 3.2);
 
-      // Gliding sunlit water shimmer dashes across the river surface
+      // Sunlit shimmer dashes sliding left <-> right strictly in the tide's flow direction!
       ctx.save();
       ctx.lineCap = "round";
-      const dashCount = layout.portrait ? 5 : 10;
+      const dashCount = layout.portrait ? 6 : 12;
+      const flowShift = tide.u * (layout.portrait ? 160 : 380);
       for (let i = 0; i < dashCount; i++) {
-        const speed = 34 + (i % 3) * 16;
-        const dx = ((i * 173 + time * speed) % (w + 140)) - 70;
+        const span = w + 160;
+        const rawX = i * 157 + flowShift * (0.75 + (i % 3) * 0.25);
+        const dx = ((rawX % span) + span) % span - 80;
         const dy = rv.y + 34 + ((i * 29) % Math.max(24, rv.h - 46));
         const len = 26 + (i % 3) * 18;
-        ctx.strokeStyle = `rgba(220, 248, 255, ${0.24 + 0.14 * Math.sin(time * 3 + i)})`;
+        ctx.strokeStyle = `rgba(225, 249, 255, ${0.26 + 0.14 * Math.sin(time * 3 + i)})`;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(dx, dy);
@@ -494,10 +540,10 @@
       }
       ctx.restore();
 
-      // Clean boxless "SLICE TO START" label gently bobbing right above the watermelon
+      // Clean boxless "SLICE TO START" label gliding right above the drifting watermelon
       if (transitionT === 0) {
         const lblFont = layout.portrait ? 19 : Math.max(20, Math.min(26, wm.fruitR * 0.4));
-        const lblY = wm.y - wm.fruitR - lblFont * 0.82 + Math.sin(time * 3.4) * 3.5;
+        const lblY = wm.y - wm.fruitR - lblFont * 0.85 + Math.sin(time * 3.4) * 3;
         const INK = "#1c2638";
         ctx.save();
         ctx.font = `900 ${lblFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;

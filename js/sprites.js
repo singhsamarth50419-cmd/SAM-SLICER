@@ -1615,18 +1615,20 @@
       ctx.restore();
     },
 
-    // ---------------- Animated River Wave Layer ----------------
-    drawRiverWave(ctx, w, h, baseY, amp, freq, speed, time, fillStyle, foamColor, foamWidth) {
-      const step = 18;
+    // ---------------- Animated River Tide Wave Layer ----------------
+    drawRiverWave(ctx, w, h, baseY, amp, freq, phase, fillStyle, foamColor, foamWidth) {
+      const step = 16;
+      const sampleY = (x) =>
+        baseY +
+        Math.sin(x * freq - phase) * amp +
+        Math.cos(x * freq * 0.52 - phase * 0.68) * (amp * 0.42) +
+        Math.sin(x * freq * 1.9 - phase * 1.35) * (amp * 0.18);
+
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(-24, h + 30);
       for (let x = -24; x <= w + 24; x += step) {
-        const y =
-          baseY +
-          Math.sin(x * freq + time * speed) * amp +
-          Math.cos(x * freq * 0.55 - time * speed * 0.7) * (amp * 0.42);
-        ctx.lineTo(x, y);
+        ctx.lineTo(x, sampleY(x));
       }
       ctx.lineTo(w + 24, h + 30);
       ctx.closePath();
@@ -1636,10 +1638,7 @@
       if (foamColor && foamWidth > 0) {
         ctx.beginPath();
         for (let x = -24; x <= w + 24; x += step) {
-          const y =
-            baseY +
-            Math.sin(x * freq + time * speed) * amp +
-            Math.cos(x * freq * 0.55 - time * speed * 0.7) * (amp * 0.42);
+          const y = sampleY(x);
           if (x === -24) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }

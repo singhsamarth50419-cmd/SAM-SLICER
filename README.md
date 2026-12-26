@@ -1,8 +1,8 @@
-# Dojo Slice
+# Sam Slicer
 
 A fast, juicy, portal-ready HTML5 arcade fruit-slicing game built with pure HTML5 Canvas, CSS, vanilla JavaScript, and procedural Web Audio — zero external assets, zero build step, tiny download size (< 100 KB total).
 
-> **Portal-safe original branding:** This project uses 100% original procedural artwork, audio, and the title **Dojo Slice** so it can be uploaded to portals like CrazyGames, Poki, and itch.io without trademark/copyright rejections. To rename it, edit `TITLE_TOP` and `TITLE_BOTTOM` in `js/config.js`.
+> **Portal-safe original branding:** This project uses 100% original procedural artwork, audio, and the title **Sam Slicer** so it can be uploaded to portals like CrazyGames, Poki, and itch.io without trademark/copyright rejections. To rename it, edit `TITLE_TOP` and `TITLE_BOTTOM` in `js/config.js`.
 
 ## Features
 
@@ -43,11 +43,11 @@ Then open `http://localhost:8000` in your browser.
 
 ## Upload to CrazyGames
 
-A ready-to-upload zip (`dojo-slice-crazygames.zip`) is included right beside this folder (`c:\Users\samar\projects\dojo-slice-crazygames.zip`).
+A ready-to-upload zip (`sam-slicer-crazygames.zip`) is included right beside this folder (`c:\Users\samar\projects\sam-slicer-crazygames.zip`).
 
 ### Basic Launch (fast soft launch)
 1. Go to the [CrazyGames Developer Portal](https://developer.crazygames.com/) and create a new HTML5 game.
-2. Upload `dojo-slice-crazygames.zip` (it contains `index.html` at the zip root, relative paths only, and is well under CrazyGames' 50 MB initial / 20 MB mobile limit).
+2. Upload `sam-slicer-crazygames.zip` (it contains `index.html` at the zip root, relative paths only, and is well under CrazyGames' 50 MB initial / 20 MB mobile limit).
 3. Add cover images required by CrazyGames:
    - Landscape: `16:9` (e.g., `1280×720` or `1920×1080`)
    - Portrait: `2:3` (e.g., `800×1200`)

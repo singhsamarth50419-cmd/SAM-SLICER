@@ -1181,10 +1181,10 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      // First word ("DOJO") — juicy colorful arcade letters
+      // First word ("SAM") — juicy colorful arcade letters
       const fontSizeTop = 94;
       ctx.font = `900 ${fontSizeTop}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
-      const spacingTop = 64;
+      const spacingTop = lettersTop.length <= 3 ? 76 : 64;
       const startXTop = -((lettersTop.length - 1) * spacingTop) / 2;
 
       lettersTop.forEach((ch, idx) => {
@@ -1239,7 +1239,7 @@
       ctx.stroke();
       ctx.restore();
 
-      // Second word ("SLICE") — warm carved parchment-gold letters
+      // Second word ("SLICER") — warm carved parchment-gold letters
       const fontSizeBot = 66;
       ctx.font = `900 ${fontSizeBot}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
       const spacingBot = 50;

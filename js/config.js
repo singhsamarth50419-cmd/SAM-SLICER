@@ -5,8 +5,8 @@
 
   DojoSlice.CONFIG = {
     // Original, portal-safe title (edit here to rebrand in one place)
-    TITLE_TOP: "DOJO",
-    TITLE_BOTTOM: "SLICE",
+    TITLE_TOP: "SAM",
+    TITLE_BOTTOM: "SLICER",
     SIGN_TEXT_TOP: "SLICE FRUIT",
     SIGN_TEXT_BOTTOM: "TO BEGIN",
 

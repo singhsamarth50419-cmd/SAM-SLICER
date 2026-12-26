@@ -23,6 +23,17 @@
 
   const Sprites = {
     cache: new Map(),
+    watermelonImg: null,
+
+    setWatermelonImage(img) {
+      this.watermelonImg = img;
+      // Invalidate cached whole/half watermelon sprites so they immediately use the real photo
+      for (const k of Array.from(this.cache.keys())) {
+        if (k.startsWith("whole:watermelon:") || k.startsWith("half:watermelon:")) {
+          this.cache.delete(k);
+        }
+      }
+    },
 
     // ---------------- Custom Image Background (seamless blur-cover + feathered center) ----------------
     createImageBackground(img, width, height, dpr) {
@@ -404,7 +415,12 @@
       const id = fruitId.startsWith("special_") ? "banana" : fruitId;
 
       if (id === "watermelon") {
-        // Oval green striped watermelon
+        if (this.watermelonImg && (this.watermelonImg.naturalWidth || this.watermelonImg.width)) {
+          const size = r * 2.04;
+          ctx.drawImage(this.watermelonImg, -size * 0.5, -size * 0.5, size, size);
+          return;
+        }
+        // Fallback oval green striped watermelon
         const rx = r * 1.06;
         const ry = r * 0.9;
         const g = ctx.createRadialGradient(-rx * 0.3, -ry * 0.32, r * 0.08, 0, 0, rx * 1.05);
@@ -1596,6 +1612,42 @@
         ctx.fill();
       });
 
+      ctx.restore();
+    },
+
+    // ---------------- Animated River Wave Layer ----------------
+    drawRiverWave(ctx, w, h, baseY, amp, freq, speed, time, fillStyle, foamColor, foamWidth) {
+      const step = 18;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-24, h + 30);
+      for (let x = -24; x <= w + 24; x += step) {
+        const y =
+          baseY +
+          Math.sin(x * freq + time * speed) * amp +
+          Math.cos(x * freq * 0.55 - time * speed * 0.7) * (amp * 0.42);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w + 24, h + 30);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+
+      if (foamColor && foamWidth > 0) {
+        ctx.beginPath();
+        for (let x = -24; x <= w + 24; x += step) {
+          const y =
+            baseY +
+            Math.sin(x * freq + time * speed) * amp +
+            Math.cos(x * freq * 0.55 - time * speed * 0.7) * (amp * 0.42);
+          if (x === -24) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = foamColor;
+        ctx.lineWidth = foamWidth;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
       ctx.restore();
     },
 

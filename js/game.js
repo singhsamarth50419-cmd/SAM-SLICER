@@ -155,6 +155,7 @@
       this.syncUI();
 
       this.loadBackgroundImage();
+      this.loadWatermelonImage();
       this.resize();
       global.addEventListener("resize", () => this.resize());
       global.addEventListener("keydown", (e) => this.onKeyDown(e));
@@ -204,6 +205,16 @@
 
     getActiveBlade() {
       return CFG.BLADES.find((b) => b.id === this.bladeId) || CFG.BLADES[0];
+    },
+
+    loadWatermelonImage() {
+      const src = CFG.WATERMELON_IMAGE;
+      if (!src) return;
+      const img = new Image();
+      img.onload = () => {
+        Sprites.setWatermelonImage(img);
+      };
+      img.src = src;
     },
 
     loadBackgroundImage() {
@@ -361,9 +372,24 @@
 
     triggerTitleStart(cutAngle) {
       if (this.state !== "TITLE") return;
-      const layout = UI.getTitleLayout(this.w, this.h);
+      const layout = UI.getTitleLayout(this.w, this.h, this.time);
       const sr = layout.startRing;
       this.spawnFruitSliceFX(CFG.FRUITS[0], sr.x, sr.y, sr.fruitR, cutAngle, false);
+      // Add sparkling river water splash droplets bursting up around the floating watermelon!
+      for (let i = 0; i < 16; i++) {
+        const ang = randRange(-Math.PI * 0.92, -Math.PI * 0.08);
+        const speed = randRange(160, 420);
+        this.particles.push({
+          x: sr.x + randRange(-sr.fruitR * 0.7, sr.fruitR * 0.7),
+          y: sr.waveY + randRange(-4, 8),
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          r: randRange(3.5, 8),
+          color: i % 2 === 0 ? "#e8fbff" : "#56ccf2",
+          life: randRange(0.45, 0.78),
+          maxLife: 0.78,
+        });
+      }
       Audio.slice(0.85, true);
       this.state = "TRANSITION_OUT";
       this.stateTimer = 0;
@@ -541,7 +567,7 @@
         return;
       }
       if (this.state === "TITLE") {
-        const l = UI.getTitleLayout(this.w, this.h);
+        const l = UI.getTitleLayout(this.w, this.h, this.time);
         if (Math.hypot(x - l.startRing.x, y - l.startRing.y) <= l.startRing.outerR) {
           UI.hoveredId = "start";
           canvas.style.cursor = "pointer";
@@ -579,7 +605,7 @@
     },
 
     checkTitleTap(x, y) {
-      const l = UI.getTitleLayout(this.w, this.h);
+      const l = UI.getTitleLayout(this.w, this.h, this.time);
       if (Math.hypot(x - l.startRing.x, y - l.startRing.y) <= l.startRing.outerR) {
         this.triggerTitleStart(-0.35);
         return true;
@@ -598,7 +624,7 @@
     },
 
     checkTitleSlice(ax, ay, bx, by, angle) {
-      const l = UI.getTitleLayout(this.w, this.h);
+      const l = UI.getTitleLayout(this.w, this.h, this.time);
       if (distToSegmentSq(l.startRing.x, l.startRing.y, ax, ay, bx, by) <= l.startRing.fruitR * l.startRing.fruitR * 1.15) {
         this.triggerTitleStart(angle);
         return true;

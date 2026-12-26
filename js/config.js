@@ -11,6 +11,8 @@
     SIGN_TEXT_BOTTOM: "TO BEGIN",
     // Set to "" to use the procedural wooden dojo planks background
     BACKGROUND_IMAGE: "./assets/bg.jpg",
+    // Real photo cutout for the floating start watermelon & gameplay watermelons
+    WATERMELON_IMAGE: "./assets/watermelon.png",
 
     STORAGE_KEYS: {
       BEST_PREFIX: "dojo_slice_best_v1_",

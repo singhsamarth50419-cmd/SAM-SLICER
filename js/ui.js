@@ -151,7 +151,8 @@
     },
 
     // ---------------- Responsive Layout Computation ----------------
-    getTitleLayout(w, h) {
+    getTitleLayout(w, h, time) {
+      const t = time || 0;
       const portrait = h > w * 1.05;
       const base = Math.min(w, h);
       const modes = DojoSlice.CONFIG.MODE_ORDER;
@@ -159,31 +160,26 @@
       if (portrait) {
         const logoScale = Math.max(0.56, Math.min(1.0, w / 520));
         const logoX = w * 0.5;
-        const logoY = h * 0.13;
+        const logoY = h * 0.125;
 
-        const signScale = Math.max(0.58, Math.min(0.95, base / 560));
-        const signX = w * 0.22;
-        const signY = h * 0.285;
+        const signScale = Math.max(0.56, Math.min(0.88, base / 560));
+        const signX = w * 0.23;
+        const signY = h * 0.275;
 
-        const startOuter = Math.max(54, Math.min(92, base * 0.175));
-        const startInner = startOuter * 0.7;
-        const startX = w * 0.5;
-        const startY = h * 0.435;
-
-        const setOuter = startOuter * 0.72;
+        const setOuter = Math.max(40, Math.min(54, base * 0.125));
         const setInner = setOuter * 0.68;
-        const setX = w * 0.5;
-        const setY = h * 0.625;
+        const setX = w * 0.77;
+        const setY = h * 0.275;
 
-        const panelW = Math.min(240, w - 92);
+        const panelW = Math.min(240, w - 72);
         const pillW = panelW - 24;
         const pillH = 34;
-        const pillGap = 7;
-        const headerH = 28;
+        const pillGap = 8;
+        const headerH = 38;
         const footerH = 22;
-        const panelH = headerH + modes.length * pillH + (modes.length - 1) * pillGap + footerH + 16;
+        const panelH = headerH + modes.length * pillH + (modes.length - 1) * pillGap + footerH + 10;
         const panelX = w * 0.5 - panelW * 0.5;
-        const panelY = Math.min(h - panelH - 18, h * 0.73);
+        const panelY = h * 0.44;
         const pillsTop = panelY + headerH + 6;
 
         const modePills = modes.map((modeId, i) => ({
@@ -194,21 +190,33 @@
           h: pillH,
         }));
 
+        // Small river across the bottom with floating watermelon above it
+        const riverH = Math.max(96, Math.min(126, h * 0.14));
+        const riverY = h - riverH;
+        const wmR = Math.max(44, Math.min(58, w * 0.135));
+        const wmX = w * 0.5;
+        const waveAtWm =
+          Math.sin(wmX * 0.022 + t * 2.1) * 5.5 +
+          Math.cos(wmX * 0.012 - t * 1.45) * 2.3;
+        const wmY = riverY + waveAtWm - wmR * 0.34;
+        const wmTilt = Math.cos(wmX * 0.022 + t * 2.1) * 0.075;
+
         return {
           portrait: true,
+          river: { y: riverY, h: riverH },
           logo: { x: logoX, y: logoY, scale: logoScale },
           sign: { x: signX, y: signY, scale: signScale },
           startRing: {
             id: "start",
             fruitId: "watermelon",
             label: "SLICE TO START",
-            x: startX,
-            y: startY,
-            outerR: startOuter,
-            innerR: startInner,
-            fruitR: startInner * 0.72,
-            style: RING_STYLES.blue,
-            spin: 0.42,
+            x: wmX,
+            y: wmY,
+            outerR: wmR * 1.18,
+            innerR: wmR,
+            fruitR: wmR,
+            tilt: wmTilt,
+            waveY: riverY + waveAtWm,
           },
           settingsRing: {
             id: "settings",
@@ -227,24 +235,19 @@
         };
       }
 
-      // Desktop / landscape layout: right-side vertical MODES stack well clear of rings & mute button
+      // Desktop / landscape layout: river at bottom with floating watermelon + boxless MODES on right
       const logoScale = Math.max(0.56, Math.min(1.14, base / 540, w / 720));
       const logoX = w * 0.31;
       const logoY = h * 0.22;
 
       const signScale = Math.max(0.62, Math.min(1.1, base / 580));
       const signX = Math.max(92, w * 0.13);
-      const signY = h * 0.51;
+      const signY = h * 0.5;
 
-      const startOuter = Math.max(58, Math.min(112, base * 0.195));
-      const startInner = startOuter * 0.7;
-      const startX = w * 0.42;
-      const startY = h * 0.59;
-
-      const setOuter = startOuter * 0.74;
+      const setOuter = Math.max(54, Math.min(82, base * 0.132));
       const setInner = setOuter * 0.68;
-      const setX = startX + startOuter + setOuter * 1.16;
-      const setY = Math.max(setOuter + 28, h * 0.36);
+      const setX = Math.min(w * 0.68, w * 0.56 + setOuter * 0.9);
+      const setY = Math.max(setOuter + 28, h * 0.33);
 
       const panelW = Math.max(176, Math.min(232, w * 0.19));
       const padX = 16;
@@ -256,8 +259,10 @@
       const panelH = headerH + modes.length * pillH + (modes.length - 1) * pillGap + footerH + 20;
       const rightMargin = Math.max(20, w * 0.032);
       const panelX = w - rightMargin - panelW;
-      const maxPanelY = h - panelH - 70; // stay cleanly above the bottom-right mute button
-      const panelY = Math.max(20, Math.min(maxPanelY, h * 0.46 - panelH * 0.5));
+      const riverH = Math.max(88, Math.min(126, h * 0.165));
+      const riverY = h - riverH;
+      const maxPanelY = riverY - panelH - 18;
+      const panelY = Math.max(20, Math.min(maxPanelY, h * 0.42 - panelH * 0.5));
       const pillsTop = panelY + headerH + 8;
 
       const modePills = modes.map((modeId, i) => ({
@@ -268,21 +273,31 @@
         h: pillH,
       }));
 
+      // Floating watermelon above the bottom river waves
+      const wmR = Math.max(48, Math.min(68, base * 0.094));
+      const wmX = w * 0.46;
+      const waveAtWm =
+        Math.sin(wmX * 0.015 + t * 2.1) * 6.5 +
+        Math.cos(wmX * 0.0085 - t * 1.45) * 2.8;
+      const wmY = riverY + waveAtWm - wmR * 0.36;
+      const wmTilt = Math.cos(wmX * 0.015 + t * 2.1) * 0.075;
+
       return {
         portrait: false,
+        river: { y: riverY, h: riverH },
         logo: { x: logoX, y: logoY, scale: logoScale },
         sign: { x: signX, y: signY, scale: signScale },
         startRing: {
           id: "start",
           fruitId: "watermelon",
           label: "SLICE TO START",
-          x: startX,
-          y: startY,
-          outerR: startOuter,
-          innerR: startInner,
-          fruitR: startInner * 0.72,
-          style: RING_STYLES.blue,
-          spin: 0.42,
+          x: wmX,
+          y: wmY,
+          outerR: wmR * 1.18,
+          innerR: wmR,
+          fruitR: wmR,
+          tilt: wmTilt,
+          waveY: riverY + waveAtWm,
         },
         settingsRing: {
           id: "settings",
@@ -349,7 +364,7 @@
     // ---------------- Title Canvas Render ----------------
     drawTitleScreen(ctx, w, h, time, state, transitionT) {
       const Sprites = DojoSlice.Sprites;
-      const layout = this.getTitleLayout(w, h);
+      const layout = this.getTitleLayout(w, h, time);
       this.modePillRects = layout.modePills;
 
       // Smooth upward slide-away when transitioning into gameplay
@@ -364,38 +379,145 @@
       Sprites.drawTitleLogo(ctx, layout.logo.x, layout.logo.y + slideUp * 0.95, layout.logo.scale, time);
       Sprites.drawHangingSign(ctx, layout.sign.x, layout.sign.y + slideUp * 0.75, layout.sign.scale, time);
 
-      // Sliceable rings + spinning fruit inside
-      [layout.startRing, layout.settingsRing].forEach((ring) => {
-        const hover = this.hoveredId === ring.id ? 1.07 : 1.0;
-        const ry = ring.y + (ring.id === "settings" ? slideUp * 1.1 : slideUp * 0.3);
-        const rAlpha = ring.id === "start" && transitionT > 0 ? Math.max(0, 1 - transitionT * 1.8) : 1;
-        ctx.save();
-        ctx.globalAlpha = fade * rAlpha;
-        Sprites.drawRingButton(
-          ctx,
-          ring.x,
-          ry,
-          ring.outerR,
-          ring.innerR,
-          ring.style,
-          ring.label,
-          time,
-          ring.spin,
-          hover
-        );
+      // SETTINGS purple circular ring with spinning Kiwi inside
+      const sRing = layout.settingsRing;
+      ctx.save();
+      ctx.globalAlpha = fade;
+      Sprites.drawRingButton(
+        ctx,
+        sRing.x,
+        sRing.y + slideUp * 1.1,
+        sRing.outerR,
+        sRing.innerR,
+        sRing.style,
+        sRing.label,
+        time,
+        sRing.spin,
+        this.hoveredId === sRing.id ? 1.07 : 1.0
+      );
+      const kiwiSprite = Sprites.getWholeFruitCanvas(sRing.fruitId, sRing.fruitR);
+      ctx.save();
+      ctx.translate(sRing.x, sRing.y + slideUp * 1.1 + Math.sin(time * 2.8 + 1.4) * 3);
+      ctx.rotate(time * -0.7);
+      ctx.drawImage(kiwiSprite.canvas, -kiwiSprite.half, -kiwiSprite.half);
+      ctx.restore();
+      ctx.restore();
 
-        // Hide intact fruit inside Start ring once sliced during transition
-        if (!(ring.id === "start" && transitionT > 0)) {
-          const fruitSprite = Sprites.getWholeFruitCanvas(ring.fruitId, ring.fruitR);
-          const bob = Math.sin(time * 2.8 + (ring.id === "start" ? 0 : 1.4)) * 3;
+      // Animated small river with rolling waves at the bottom + floating real watermelon!
+      const rv = layout.river;
+      const wm = layout.startRing;
+      const freq = layout.portrait ? 0.022 : 0.015;
+      const riverSlideY = easeOut * (rv.h + 140);
+
+      ctx.save();
+      ctx.translate(0, riverSlideY);
+
+      // Back darker wave layer behind the floating watermelon
+      const backGrad = ctx.createLinearGradient(0, rv.y - 18, 0, h);
+      backGrad.addColorStop(0, "#3b9ab8");
+      backGrad.addColorStop(0.45, "#236c8c");
+      backGrad.addColorStop(1, "#123c54");
+      Sprites.drawRiverWave(ctx, w, h, rv.y - 8, 7, freq * 0.85, 1.5, time, backGrad, "rgba(224, 248, 255, 0.55)", 2.5);
+
+      // Mid vibrant cerulean river wave
+      const midGrad = ctx.createLinearGradient(0, rv.y, 0, h);
+      midGrad.addColorStop(0, "#46b0cf");
+      midGrad.addColorStop(0.35, "#247fa3");
+      midGrad.addColorStop(1, "#103a52");
+      Sprites.drawRiverWave(ctx, w, h, rv.y + 4, 6.5, freq, 2.1, time, midGrad, "rgba(242, 252, 255, 0.85)", 3.5);
+
+      // Soft expanding white ripple rings around the floating watermelon waterline
+      if (transitionT === 0) {
+        const ripX = wm.x;
+        const ripY = rv.y + 18;
+        for (let i = 0; i < 2; i++) {
+          const p = (time * 0.72 + i * 0.5) % 1;
           ctx.save();
-          ctx.translate(ring.x, ry + bob);
-          ctx.rotate(time * (ring.id === "start" ? 0.55 : -0.7));
-          ctx.drawImage(fruitSprite.canvas, -fruitSprite.half, -fruitSprite.half);
+          ctx.globalAlpha = (1 - p) * 0.58;
+          ctx.strokeStyle = "#e8f9ff";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(ripX, ripY, wm.fruitR * (0.72 + p * 0.82), wm.fruitR * (0.14 + p * 0.1), 0, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
+      }
+
+      // Draw the floating real watermelon nestled in the river waves
+      if (transitionT === 0) {
+        const hoverScale = this.hoveredId === "start" ? 1.09 : 1.0;
+        const wmSprite = Sprites.getWholeFruitCanvas("watermelon", wm.fruitR);
+
+        // Soft warm aqua halo behind watermelon so players instantly spot the interactive target
+        ctx.save();
+        const glowPulse = 0.5 + 0.5 * Math.sin(time * 3.8);
+        const halo = ctx.createRadialGradient(wm.x, wm.y, wm.fruitR * 0.4, wm.x, wm.y, wm.fruitR * 1.48);
+        halo.addColorStop(0, `rgba(255, 252, 224, ${0.26 + glowPulse * 0.16})`);
+        halo.addColorStop(0.65, `rgba(110, 228, 255, ${0.14 + glowPulse * 0.08})`);
+        halo.addColorStop(1, "rgba(110, 228, 255, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(wm.x, wm.y, wm.fruitR * 1.48, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
-      });
+
+        ctx.save();
+        ctx.translate(wm.x, wm.y);
+        ctx.rotate(wm.tilt);
+        ctx.scale(hoverScale, hoverScale);
+        ctx.drawImage(wmSprite.canvas, -wmSprite.half, -wmSprite.half);
+        ctx.restore();
+      }
+
+      // Foreground translucent lapping wave right in FRONT of the watermelon's submerged bottom!
+      const fgGrad = ctx.createLinearGradient(0, rv.y + 18, 0, h);
+      fgGrad.addColorStop(0, "rgba(44, 152, 186, 0.78)");
+      fgGrad.addColorStop(0.32, "rgba(25, 102, 134, 0.92)");
+      fgGrad.addColorStop(1, "#0d3147");
+      Sprites.drawRiverWave(ctx, w, h, rv.y + 24, 6, freq * 1.15, 2.75, time + 1.2, fgGrad, "rgba(244, 253, 255, 0.72)", 3);
+
+      // Gliding sunlit water shimmer dashes across the river surface
+      ctx.save();
+      ctx.lineCap = "round";
+      const dashCount = layout.portrait ? 5 : 10;
+      for (let i = 0; i < dashCount; i++) {
+        const speed = 34 + (i % 3) * 16;
+        const dx = ((i * 173 + time * speed) % (w + 140)) - 70;
+        const dy = rv.y + 34 + ((i * 29) % Math.max(24, rv.h - 46));
+        const len = 26 + (i % 3) * 18;
+        ctx.strokeStyle = `rgba(220, 248, 255, ${0.24 + 0.14 * Math.sin(time * 3 + i)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy);
+        ctx.lineTo(dx + len, dy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Clean boxless "SLICE TO START" label gently bobbing right above the watermelon
+      if (transitionT === 0) {
+        const lblFont = layout.portrait ? 19 : Math.max(20, Math.min(26, wm.fruitR * 0.4));
+        const lblY = wm.y - wm.fruitR - lblFont * 0.82 + Math.sin(time * 3.4) * 3.5;
+        const INK = "#1c2638";
+        ctx.save();
+        ctx.font = `900 ${lblFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        ctx.fillStyle = INK;
+        ctx.fillText("SLICE TO START", wm.x + 2, lblY + 3);
+        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = INK;
+        ctx.strokeText("SLICE TO START", wm.x, lblY);
+        const lg = ctx.createLinearGradient(0, lblY - lblFont * 0.45, 0, lblY + lblFont * 0.45);
+        lg.addColorStop(0, "#fff8d9");
+        lg.addColorStop(1, "#ffca45");
+        ctx.fillStyle = lg;
+        ctx.fillText("SLICE TO START", wm.x, lblY);
+        ctx.restore();
+      }
+
+      ctx.restore();
 
       // Right-side (or portrait bottom) boxless MODES list written directly on the scene
       // Styled in the illustration's cel-shaded palette: ink navy (#1c2638), coral red (#e4574c), cream (#fbf4e0), star gold (#f6be4f)

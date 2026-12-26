@@ -24,6 +24,128 @@
   const Sprites = {
     cache: new Map(),
 
+    // ---------------- Custom Image Background (seamless blur-cover + feathered center) ----------------
+    createImageBackground(img, width, height, dpr) {
+      const c = makeCanvas(width * dpr, height * dpr);
+      const ctx = c.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+
+      // Teal sky base fallback while compositing blur edges
+      ctx.fillStyle = "#528c96";
+      ctx.fillRect(0, 0, width, height);
+
+      // 1) Seamless matching teal-sky & cream-clouds landscape wings (no muddy enlarged blobs!)
+      const isWide = width / height > (iw / ih) * 1.08;
+      if (isWide) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        skyGrad.addColorStop(0, "#4c8a95");
+        skyGrad.addColorStop(0.42, "#56959f");
+        skyGrad.addColorStop(0.7, "#b6b7a8");
+        skyGrad.addColorStop(1, "#dfd3b6");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Soft cel-shaded solid cloud banks (no overlapping Venn-diagram transparency!)
+        const randBg = mulberry32(7711);
+        const backClouds = [];
+        for (let i = 0; i < 18; i++) {
+          backClouds.push({
+            x: (i / 17) * width + (randBg() - 0.5) * 90,
+            y: height * (0.58 + randBg() * 0.2),
+            r: height * (0.14 + randBg() * 0.13),
+          });
+        }
+        ctx.fillStyle = "#ece3c8";
+        ctx.beginPath();
+        ctx.rect(0, height * 0.72, width, height * 0.3);
+        ctx.fill();
+        backClouds.forEach((cl) => {
+          ctx.beginPath();
+          ctx.arc(cl.x, cl.y, cl.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Lower warm-tan cloud shadow layer
+        ctx.fillStyle = "#d3c6a8";
+        ctx.beginPath();
+        ctx.rect(0, height * 0.86, width, height * 0.18);
+        ctx.fill();
+        for (let i = 0; i < 16; i++) {
+          const cx = (i / 15) * width + (randBg() - 0.5) * 80;
+          const cy = height * (0.8 + randBg() * 0.18);
+          const cr = height * (0.11 + randBg() * 0.1);
+          ctx.beginPath();
+          ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle matching 4-point gold/cream sparkles across the teal upper sky wings
+        for (let i = 0; i < 16; i++) {
+          const sx = randBg() * width;
+          const sy = randBg() * height * 0.52;
+          const sr = 5 + randBg() * 10;
+          ctx.fillStyle = i % 3 === 0 ? "rgba(232, 166, 78, 0.85)" : "rgba(248, 240, 214, 0.82)";
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const rad = k % 2 === 0 ? sr : sr * 0.28;
+            const ang = (k / 8) * Math.PI * 2;
+            const px = sx + Math.cos(ang) * rad;
+            const py = sy + Math.sin(ang) * rad;
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 2) Full crisp portrait centered with smooth feathered side edges melting into sky & clouds
+        const fitH = height;
+        const fitW = (iw / ih) * fitH;
+        const fx = (width - fitW) * 0.5;
+        const temp = makeCanvas(fitW * dpr, fitH * dpr);
+        const tctx = temp.getContext("2d");
+        tctx.scale(dpr, dpr);
+        tctx.drawImage(img, 0, 0, fitW, fitH);
+        tctx.globalCompositeOperation = "destination-in";
+        const mask = tctx.createLinearGradient(0, 0, fitW, 0);
+        mask.addColorStop(0, "rgba(0,0,0,0)");
+        mask.addColorStop(0.14, "rgba(0,0,0,1)");
+        mask.addColorStop(0.86, "rgba(0,0,0,1)");
+        mask.addColorStop(1, "rgba(0,0,0,0)");
+        tctx.fillStyle = mask;
+        tctx.fillRect(0, 0, fitW, fitH);
+        ctx.drawImage(temp, fx, 0, fitW, fitH);
+      } else {
+        const s = Math.max(width / iw, height / ih);
+        const dw = iw * s;
+        const dh = ih * s;
+        ctx.drawImage(img, (width - dw) * 0.5, (height - dh) * 0.5, dw, dh);
+      }
+
+      // 3) Subtle contrast veil & soft vignette so fruits, white blades & HUD stay super readable
+      ctx.fillStyle = "rgba(18, 20, 28, 0.22)";
+      ctx.fillRect(0, 0, width, height);
+
+      const vig = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.48,
+        Math.min(width, height) * 0.25,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.78
+      );
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(0.72, "rgba(12, 16, 24, 0.22)");
+      vig.addColorStop(1, "rgba(8, 12, 18, 0.56)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, width, height);
+
+      return c;
+    },
+
     // ---------------- Wood Dojo Background ----------------
     createWoodBackground(width, height, dpr) {
       const c = makeCanvas(width * dpr, height * dpr);

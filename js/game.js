@@ -51,6 +51,8 @@
     h: 540,
     dpr: 1,
     woodCanvas: null,
+    bgImage: null,
+    bgReady: false,
 
     // Persistent preferences
     sfxEnabled: true,
@@ -152,6 +154,7 @@
       });
       this.syncUI();
 
+      this.loadBackgroundImage();
       this.resize();
       global.addEventListener("resize", () => this.resize());
       global.addEventListener("keydown", (e) => this.onKeyDown(e));
@@ -203,6 +206,29 @@
       return CFG.BLADES.find((b) => b.id === this.bladeId) || CFG.BLADES[0];
     },
 
+    loadBackgroundImage() {
+      const src = CFG.BACKGROUND_IMAGE;
+      if (!src) return;
+      const img = new Image();
+      img.onload = () => {
+        this.bgImage = img;
+        this.bgReady = true;
+        this.rebuildBackground();
+      };
+      img.onerror = () => {
+        this.bgReady = false;
+      };
+      img.src = src;
+    },
+
+    rebuildBackground() {
+      if (this.bgReady && this.bgImage) {
+        this.woodCanvas = Sprites.createImageBackground(this.bgImage, this.w, this.h, this.dpr);
+      } else {
+        this.woodCanvas = Sprites.createWoodBackground(this.w, this.h, this.dpr);
+      }
+    },
+
     resize() {
       const rect = canvas.getBoundingClientRect();
       this.w = Math.max(320, Math.round(rect.width || global.innerWidth));
@@ -210,7 +236,7 @@
       this.dpr = Math.min(2, global.devicePixelRatio || 1);
       canvas.width = Math.round(this.w * this.dpr);
       canvas.height = Math.round(this.h * this.dpr);
-      this.woodCanvas = Sprites.createWoodBackground(this.w, this.h, this.dpr);
+      this.rebuildBackground();
     },
 
     // ---------------- Controls & Settings Actions ----------------

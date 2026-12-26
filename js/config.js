@@ -9,6 +9,8 @@
     TITLE_BOTTOM: "SLICER",
     SIGN_TEXT_TOP: "SLICE FRUIT",
     SIGN_TEXT_BOTTOM: "TO BEGIN",
+    // Set to "" to use the procedural wooden dojo planks background
+    BACKGROUND_IMAGE: "./assets/bg.jpg",
 
     STORAGE_KEYS: {
       BEST_PREFIX: "dojo_slice_best_v1_",

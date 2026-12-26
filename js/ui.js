@@ -154,43 +154,122 @@
     getTitleLayout(w, h) {
       const portrait = h > w * 1.05;
       const base = Math.min(w, h);
-      const logoScale = Math.max(0.56, Math.min(1.16, base / 540, w / 680));
-      const logoX = portrait ? w * 0.5 : w * 0.34;
-      const logoY = portrait ? h * 0.16 : h * 0.21;
+      const modes = DojoSlice.CONFIG.MODE_ORDER;
 
-      const signScale = Math.max(0.62, Math.min(1.12, base / 580));
-      const signX = portrait ? w * 0.2 : Math.max(92, w * 0.14);
-      const signY = portrait ? h * 0.35 : h * 0.45;
+      if (portrait) {
+        const logoScale = Math.max(0.56, Math.min(1.0, w / 520));
+        const logoX = w * 0.5;
+        const logoY = h * 0.13;
 
-      const startOuter = Math.max(58, Math.min(112, base * (portrait ? 0.19 : 0.195)));
+        const signScale = Math.max(0.58, Math.min(0.95, base / 560));
+        const signX = w * 0.22;
+        const signY = h * 0.285;
+
+        const startOuter = Math.max(54, Math.min(92, base * 0.175));
+        const startInner = startOuter * 0.7;
+        const startX = w * 0.5;
+        const startY = h * 0.435;
+
+        const setOuter = startOuter * 0.72;
+        const setInner = setOuter * 0.68;
+        const setX = w * 0.5;
+        const setY = h * 0.625;
+
+        const panelW = Math.min(240, w - 92);
+        const pillW = panelW - 24;
+        const pillH = 34;
+        const pillGap = 7;
+        const headerH = 28;
+        const footerH = 22;
+        const panelH = headerH + modes.length * pillH + (modes.length - 1) * pillGap + footerH + 16;
+        const panelX = w * 0.5 - panelW * 0.5;
+        const panelY = Math.min(h - panelH - 18, h * 0.73);
+        const pillsTop = panelY + headerH + 6;
+
+        const modePills = modes.map((modeId, i) => ({
+          id: modeId,
+          x: panelX + 12,
+          y: pillsTop + i * (pillH + pillGap),
+          w: pillW,
+          h: pillH,
+        }));
+
+        return {
+          portrait: true,
+          logo: { x: logoX, y: logoY, scale: logoScale },
+          sign: { x: signX, y: signY, scale: signScale },
+          startRing: {
+            id: "start",
+            fruitId: "watermelon",
+            label: "SLICE TO START",
+            x: startX,
+            y: startY,
+            outerR: startOuter,
+            innerR: startInner,
+            fruitR: startInner * 0.72,
+            style: RING_STYLES.blue,
+            spin: 0.42,
+          },
+          settingsRing: {
+            id: "settings",
+            fruitId: "kiwi",
+            label: "SETTINGS",
+            x: setX,
+            y: setY,
+            outerR: setOuter,
+            innerR: setInner,
+            fruitR: setInner * 0.7,
+            style: RING_STYLES.purple,
+            spin: -0.52,
+          },
+          modesPanel: { x: panelX, y: panelY, w: panelW, h: panelH, headerH },
+          modePills,
+        };
+      }
+
+      // Desktop / landscape layout: right-side vertical MODES stack well clear of rings & mute button
+      const logoScale = Math.max(0.56, Math.min(1.14, base / 540, w / 720));
+      const logoX = w * 0.31;
+      const logoY = h * 0.22;
+
+      const signScale = Math.max(0.62, Math.min(1.1, base / 580));
+      const signX = Math.max(92, w * 0.13);
+      const signY = h * 0.51;
+
+      const startOuter = Math.max(58, Math.min(112, base * 0.195));
       const startInner = startOuter * 0.7;
-      const startX = portrait ? w * 0.5 : w * 0.48;
-      const startY = portrait ? h * 0.54 : h * 0.57;
+      const startX = w * 0.42;
+      const startY = h * 0.59;
 
       const setOuter = startOuter * 0.74;
       const setInner = setOuter * 0.68;
-      const setX = portrait ? w * 0.5 : Math.min(w - setOuter - 28, startX + startOuter + setOuter * 1.24);
-      const setY = portrait ? h * 0.76 : Math.max(setOuter + 28, h * 0.37);
+      const setX = startX + startOuter + setOuter * 1.16;
+      const setY = Math.max(setOuter + 28, h * 0.36);
 
-      const pillY = portrait ? h * 0.9 : h * 0.87;
-      const pillGap = portrait ? 8 : 12;
-      const modes = DojoSlice.CONFIG.MODE_ORDER;
-      const pillW = portrait
-        ? Math.max(76, Math.min(112, (w - 36 - pillGap * (modes.length - 1)) / modes.length))
-        : Math.max(88, Math.min(128, w * 0.19));
-      const pillH = Math.max(34, Math.min(42, h * 0.068));
-      const totalPillW = modes.length * pillW + (modes.length - 1) * pillGap;
-      const pillStartX = w * 0.5 - totalPillW * 0.5;
+      const panelW = Math.max(176, Math.min(232, w * 0.19));
+      const padX = 16;
+      const pillW = panelW - padX * 2;
+      const pillH = Math.max(42, Math.min(54, h * 0.075));
+      const pillGap = Math.max(10, Math.min(14, h * 0.02));
+      const headerH = 44;
+      const footerH = 42;
+      const panelH = headerH + modes.length * pillH + (modes.length - 1) * pillGap + footerH + 20;
+      const rightMargin = Math.max(20, w * 0.032);
+      const panelX = w - rightMargin - panelW;
+      const maxPanelY = h - panelH - 70; // stay cleanly above the bottom-right mute button
+      const panelY = Math.max(20, Math.min(maxPanelY, h * 0.46 - panelH * 0.5));
+      const pillsTop = panelY + headerH + 8;
 
       const modePills = modes.map((modeId, i) => ({
         id: modeId,
-        x: pillStartX + i * (pillW + pillGap),
-        y: pillY - pillH * 0.5,
+        x: panelX + padX,
+        y: pillsTop + i * (pillH + pillGap),
         w: pillW,
         h: pillH,
       }));
 
       return {
+        portrait: false,
         logo: { x: logoX, y: logoY, scale: logoScale },
         sign: { x: signX, y: signY, scale: signScale },
         startRing: {
@@ -217,6 +296,7 @@
           style: RING_STYLES.purple,
           spin: -0.52,
         },
+        modesPanel: { x: panelX, y: panelY, w: panelW, h: panelH, headerH },
         modePills,
       };
     },
@@ -317,19 +397,79 @@
         ctx.restore();
       });
 
-      // Subtle mode selector pills along bottom center
+      // Right-side (or portrait bottom) vertical MODES panel with heading & stacked pills
+      const mp = layout.modesPanel;
       const modes = DojoSlice.CONFIG.MODES;
+      const shiftX = layout.portrait ? 0 : easeOut * w * 0.35;
+      const shiftY = layout.portrait ? easeOut * h * 0.35 : 0;
+
+      ctx.save();
+      ctx.translate(shiftX, shiftY);
+
+      // Carved dark-wood backing panel
+      const panelGrad = ctx.createLinearGradient(mp.x, mp.y, mp.x, mp.y + mp.h);
+      panelGrad.addColorStop(0, "rgba(74, 38, 15, 0.88)");
+      panelGrad.addColorStop(0.5, "rgba(44, 21, 8, 0.92)");
+      panelGrad.addColorStop(1, "rgba(26, 12, 4, 0.94)");
+      ctx.fillStyle = panelGrad;
+      ctx.strokeStyle = "rgba(226, 174, 92, 0.72)";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 6;
+      ctx.beginPath();
+      ctx.roundRect(mp.x, mp.y, mp.w, mp.h, 16);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.stroke();
+
+      // Small corner brass rivets
+      ctx.fillStyle = "rgba(235, 186, 102, 0.55)";
+      const rv = 9;
+      [[mp.x + rv, mp.y + rv], [mp.x + mp.w - rv, mp.y + rv], [mp.x + rv, mp.y + mp.h - rv], [mp.x + mp.w - rv, mp.y + mp.h - rv]].forEach(([rx, ry]) => {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Bold MODES heading
+      const headFont = layout.portrait ? 18 : Math.max(22, Math.min(28, mp.w * 0.135));
+      const headY = mp.y + mp.headerH * 0.54;
+      ctx.font = `900 ${headFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#2b1204";
+      ctx.strokeText("MODES", mp.x + mp.w * 0.5, headY);
+      const hg = ctx.createLinearGradient(0, headY - headFont * 0.5, 0, headY + headFont * 0.5);
+      hg.addColorStop(0, "#fff299");
+      hg.addColorStop(1, "#e69a1c");
+      ctx.fillStyle = hg;
+      ctx.fillText("MODES", mp.x + mp.w * 0.5, headY);
+
+      // Subtle gold divider under MODES heading
+      ctx.strokeStyle = "rgba(230, 178, 92, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(mp.x + 18, mp.y + mp.headerH);
+      ctx.lineTo(mp.x + mp.w - 18, mp.y + mp.headerH);
+      ctx.stroke();
+
+      // Vertically stacked mode pills (one right after the other)
       layout.modePills.forEach((pill) => {
         const mode = modes[pill.id];
         const active = state.modeId === pill.id;
         const hovered = this.hoveredId === `mode:${pill.id}`;
-        ctx.save();
-        ctx.translate(0, easeOut * h * 0.4);
         const cx = pill.x + pill.w * 0.5;
         const cy = pill.y + pill.h * 0.5;
+
+        ctx.save();
         if (hovered && !active) {
           ctx.translate(cx, cy);
-          ctx.scale(1.05, 1.05);
+          ctx.scale(1.04, 1.04);
           ctx.translate(-cx, -cy);
         }
 
@@ -338,21 +478,22 @@
           bg.addColorStop(0, "#ffd447");
           bg.addColorStop(1, "#c7740c");
         } else {
-          bg.addColorStop(0, "rgba(68, 36, 15, 0.88)");
-          bg.addColorStop(1, "rgba(32, 14, 5, 0.92)");
+          bg.addColorStop(0, "rgba(78, 42, 18, 0.9)");
+          bg.addColorStop(1, "rgba(38, 17, 6, 0.95)");
         }
         ctx.fillStyle = bg;
-        ctx.strokeStyle = active ? "#fff2b2" : "rgba(225, 178, 102, 0.48)";
+        ctx.strokeStyle = active ? "#fff2b2" : "rgba(225, 178, 102, 0.45)";
         ctx.lineWidth = active ? 3 : 2;
-        ctx.shadowColor = active ? "rgba(255, 196, 40, 0.42)" : "rgba(0,0,0,0.5)";
-        ctx.shadowBlur = active ? 12 : 6;
+        ctx.shadowColor = active ? "rgba(255, 196, 40, 0.42)" : "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = active ? 12 : 5;
         ctx.beginPath();
-        ctx.roundRect(pill.x, pill.y, pill.w, pill.h, pill.h * 0.5);
+        ctx.roundRect(pill.x, pill.y, pill.w, pill.h, pill.h * 0.45);
         ctx.fill();
+        ctx.shadowColor = "transparent";
         ctx.shadowBlur = 0;
         ctx.stroke();
 
-        ctx.font = `900 ${Math.max(12, Math.round(pill.h * 0.42))}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
+        ctx.font = `900 ${Math.max(13, Math.round(pill.h * 0.42))}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = active ? "#2b1202" : "#f2dbb0";
@@ -360,24 +501,24 @@
         ctx.restore();
       });
 
-      // Tiny mode hint line below pills
+      // Selected mode description & BEST score tucked neatly at bottom of panel
       const activeMode = modes[state.modeId];
       if (activeMode) {
-        const best = state.bestScore;
-        const info = best > 0 ? `${activeMode.description} · BEST: ${best}` : activeMode.description;
-        ctx.save();
-        ctx.translate(0, easeOut * h * 0.4);
-        ctx.font = `700 ${Math.max(12, Math.min(14, w * 0.018))}px "Trebuchet MS", system-ui, sans-serif`;
+        ctx.font = `700 ${layout.portrait ? 10.5 : 12}px "Trebuchet MS", system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(250, 224, 170, 0.88)";
-        ctx.strokeStyle = "rgba(20, 8, 2, 0.85)";
-        ctx.lineWidth = 3;
-        const infoY = layout.modePills[0].y + layout.modePills[0].h + 15;
-        ctx.strokeText(info, w * 0.5, infoY);
-        ctx.fillText(info, w * 0.5, infoY);
-        ctx.restore();
+        ctx.fillStyle = "rgba(250, 224, 170, 0.9)";
+        const lastPill = layout.modePills[layout.modePills.length - 1];
+        const descY = lastPill.y + lastPill.h + (layout.portrait ? 13 : 16);
+        ctx.fillText(activeMode.description, mp.x + mp.w * 0.5, descY);
+        if (!layout.portrait && state.bestScore > 0) {
+          ctx.font = '900 13px Impact, "Arial Black", "Trebuchet MS", sans-serif';
+          ctx.fillStyle = "#ffd54a";
+          ctx.fillText(`BEST: ${state.bestScore}`, mp.x + mp.w * 0.5, descY + 18);
+        }
       }
+
+      ctx.restore();
 
       ctx.restore();
     },

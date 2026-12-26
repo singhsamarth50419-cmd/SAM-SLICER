@@ -186,10 +186,10 @@
         const signX = w * 0.23;
         const signY = h * 0.275;
 
-        const setX = w - 66;
-        const setY = 34;
-        const setW = 110;
-        const setH = 36;
+        const setX = w - 118;
+        const setY = h - 34;
+        const setW = 100;
+        const setH = 34;
 
         const panelW = Math.min(240, w - 72);
         const pillW = panelW - 24;
@@ -281,10 +281,10 @@
       const panelY = Math.max(20, Math.min(maxPanelY, h * 0.44 - panelH * 0.5));
       const pillsTop = panelY + headerH + 8;
 
-      const setX = w - rightMargin - 72;
-      const setY = 44;
-      const setW = 144;
-      const setH = 44;
+      const setX = w - 134;
+      const setY = h - 34;
+      const setW = 128;
+      const setH = 40;
 
       const modePills = modes.map((modeId, i) => ({
         id: modeId,
@@ -399,34 +399,6 @@
       // Title logo & hanging signboard
       Sprites.drawTitleLogo(ctx, layout.logo.x, layout.logo.y + slideUp * 0.95, layout.logo.scale, time);
       Sprites.drawHangingSign(ctx, layout.sign.x, layout.sign.y + slideUp * 0.75, layout.sign.scale, time);
-
-      // Clean boxless SETTINGS text in the top-right corner (no ring, no kiwi!)
-      const sBtn = layout.settingsRing;
-      const sHovered = this.hoveredId === "settings";
-      const sFont = layout.portrait ? 21 : 27;
-      const INK_S = "#1c2638";
-      ctx.save();
-      ctx.translate(sBtn.x, sBtn.y + slideUp * 0.75);
-      if (sHovered) ctx.scale(1.08, 1.08);
-      ctx.font = `900 ${sFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.lineJoin = "round";
-      ctx.fillStyle = INK_S;
-      ctx.fillText(sBtn.label, 2.5, 3.5);
-      ctx.lineWidth = 5.5;
-      ctx.strokeStyle = INK_S;
-      ctx.strokeText(sBtn.label, 0, 0);
-      if (sHovered) {
-        ctx.fillStyle = "#ffe07d";
-      } else {
-        const sg = ctx.createLinearGradient(0, -sFont * 0.42, 0, sFont * 0.42);
-        sg.addColorStop(0, "#fffdf5");
-        sg.addColorStop(1, "#e8dec2");
-        ctx.fillStyle = sg;
-      }
-      ctx.fillText(sBtn.label, 0, 0);
-      ctx.restore();
 
       // Animated small river with rising/falling reversing tides + drifting real watermelon!
       const rv = layout.river;
@@ -558,6 +530,34 @@
         ctx.restore();
       }
 
+      ctx.restore();
+
+      // Clean boxless SETTINGS text drawn ON TOP of the river in the bottom-right corner (beside mute button)
+      const sBtn = layout.settingsRing;
+      const sHovered = this.hoveredId === "settings";
+      const sFont = layout.portrait ? 20 : 25;
+      const INK_S = "#1c2638";
+      ctx.save();
+      ctx.translate(sBtn.x, sBtn.y + easeOut * 120);
+      if (sHovered) ctx.scale(1.08, 1.08);
+      ctx.font = `900 ${sFont}px Impact, "Arial Black", "Trebuchet MS", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.fillStyle = INK_S;
+      ctx.fillText(sBtn.label, 2.5, 3.5);
+      ctx.lineWidth = 5.5;
+      ctx.strokeStyle = INK_S;
+      ctx.strokeText(sBtn.label, 0, 0);
+      if (sHovered) {
+        ctx.fillStyle = "#ffe07d";
+      } else {
+        const sg = ctx.createLinearGradient(0, -sFont * 0.42, 0, sFont * 0.42);
+        sg.addColorStop(0, "#fffdf5");
+        sg.addColorStop(1, "#e8dec2");
+        ctx.fillStyle = sg;
+      }
+      ctx.fillText(sBtn.label, 0, 0);
       ctx.restore();
 
       // Right-side (or portrait bottom) boxless MODES list written directly on the scene
